@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from opentelemetry.trace import StatusCode, use_span
 from pydantic import BaseModel, ValidationError
 
 from app.cloudflare_provider import cloudflare_provider
@@ -14,6 +15,7 @@ from app.generation import GenerationRequest, GenerationResult, Provider, genera
 from app.groq_provider import groq_provider
 from app.ollama_provider import local_provider
 from app.request_logging import trusted_id, write_log
+from app.telemetry import generation_span
 
 
 class HealthResponse(BaseModel):
@@ -75,6 +77,23 @@ def create_app(
         accepted_id = trusted_id(request.headers.getlist("x-correlation-id"))
         if accepted_id is not None:
             request.state.correlation_id = accepted_id
+        span = generation_span(
+            request.headers.getlist("traceparent"), request.state.correlation_id
+        )
+        with use_span(span, end_on_exit=True, record_exception=False, set_status_on_exception=False):
+            result = await process_generation(request)
+            if isinstance(result, JSONResponse):
+                span.set_attribute("http.response.status_code", result.status_code)
+            else:
+                span.set_attribute("http.response.status_code", 200)
+                if result.status == "FALLBACK_REQUIRED":
+                    span.set_status(StatusCode.ERROR)
+                    span.set_attribute("ami.generation.outcome", "fallback")
+                else:
+                    span.set_attribute("ami.generation.outcome", "validated")
+            return result
+
+    async def process_generation(request: Request) -> GenerationResult | JSONResponse:
         if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
             return error(request, 400, "INVALID_INPUT")
         body = bytearray()
