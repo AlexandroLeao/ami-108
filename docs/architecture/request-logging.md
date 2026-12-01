@@ -55,3 +55,9 @@ Captured timeout example from the final two-session correlation smoke. The model
 ## Rollback and continuation
 
 Revert the reviewed AMI-01 commit or its merge as a unit. In the current uncommitted workspace, preserve unrelated changes and remove only the reviewed AMI-01 diff. Re-run the campaign smoke and API contracts on disposable data. No database restoration is needed for this change. Record owner review and acceptance before changing the stage status.
+
+## Branch publication control
+
+The review branch specifies `git.deploymentEnabled` for the exact branch name in the root Vercel configuration. All other branches retain their existing behavior. Treat the setting as an operational change separate from the implementation. Check the project root, installed integrations and Preview behavior before the first push.
+
+Before a future merge, omit the operational commit from the changes merged to `main`. If the review branch must be updated to remove the rule, verify an independent Preview block before pushing that update. Keep the routing test and the matching configuration together.

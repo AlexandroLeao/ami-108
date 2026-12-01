@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "ami-01/structured-logging": false
+    }
+  },
   "services": {
     "web": {
       "root": "apps/web",
