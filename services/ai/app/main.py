@@ -1,15 +1,19 @@
 import os
 import secrets
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from time import perf_counter
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, ValidationError
 
 from app.cloudflare_provider import cloudflare_provider
 from app.generation import GenerationRequest, GenerationResult, Provider, generate
 from app.groq_provider import groq_provider
 from app.ollama_provider import local_provider
+from app.request_logging import trusted_id, write_log
 
 
 class HealthResponse(BaseModel):
@@ -22,11 +26,37 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="AMI-108 AI service", version="0.0.0")
 
+    @app.middleware("http")
+    async def log_generation(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if request.url.path != "/internal/generate":
+            return await call_next(request)
+        request.state.correlation_id = str(uuid4())
+        request.state.error_code = None
+        started = perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:  # noqa: BLE001 - preserve a generic error at the HTTP boundary
+            request.state.error_code = "INTERNAL_ERROR"
+            response = PlainTextResponse("Internal Server Error", status_code=500)
+        response.headers["X-Correlation-ID"] = request.state.correlation_id
+        try:
+            write_log(
+                datetime.now(UTC).isoformat(), request.state.correlation_id,
+                response.status_code, round((perf_counter() - started) * 1000),
+                request.state.error_code,
+            )
+        except Exception:  # noqa: BLE001, S110 - a failed sink must not change the response
+            pass
+        return response
+
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
         return HealthResponse(status="ok", service="ai")
 
-    def error(status: int, code: str) -> JSONResponse:
+    def error(request: Request, status: int, code: str) -> JSONResponse:
+        request.state.error_code = code
         return JSONResponse(
             status_code=status,
             content={"code": code, "message": code, "requestId": str(uuid4())},
@@ -41,19 +71,25 @@ def create_app(
         if not configured or not secrets.compare_digest(
             supplied.encode("utf-8"), ("Bearer " + configured).encode("utf-8")
         ):
-            return error(403, "NOT_AUTHORIZED")
+            return error(request, 403, "NOT_AUTHORIZED")
+        accepted_id = trusted_id(request.headers.getlist("x-correlation-id"))
+        if accepted_id is not None:
+            request.state.correlation_id = accepted_id
         if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
-            return error(400, "INVALID_INPUT")
+            return error(request, 400, "INVALID_INPUT")
         body = bytearray()
         async for chunk in request.stream():
             if len(body) + len(chunk) > 8192:
-                return error(400, "INVALID_INPUT")
+                return error(request, 400, "INVALID_INPUT")
             body.extend(chunk)
         try:
             parsed = GenerationRequest.model_validate_json(body)
         except ValidationError:
-            return error(400, "INVALID_INPUT")
-        return await generate(parsed, provider)
+            return error(request, 400, "INVALID_INPUT")
+        result = await generate(parsed, provider)
+        if result.status == "FALLBACK_REQUIRED":
+            request.state.error_code = result.reason
+        return result
 
     return app
 

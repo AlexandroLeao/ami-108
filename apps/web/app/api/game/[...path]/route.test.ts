@@ -38,6 +38,18 @@ describe('same-origin game facade', () => {
     expect(String(upstream.mock.calls[0][0])).toBe('http://api:3001/game/session');
     expect(await response.json()).toEqual({ revision: 0 });
   });
+  it('rejects an upstream redirect without forwarding the internal token to its target', async () => {
+    vi.stubEnv('AMI_API_INTERNAL_TOKEN', 'synthetic-local-service-token');
+    upstream.mockRejectedValue(new TypeError('redirect rejected'));
+    const response = await POST(post(), context('session'));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+    expect(upstream).toHaveBeenCalledTimes(1);
+    const options: RequestInit = upstream.mock.calls[0][1];
+    expect(options.redirect).toBe('error');
+    expect((options.headers as Headers).get('x-ami-internal-token')).toBe('synthetic-local-service-token');
+  });
+
   it('forwards only the expected session cookie and current asset key', async () => {
     upstream.mockResolvedValue(new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/png' } }));
     const response = await GET(new NextRequest(origin + '/api/game/asset?key=CENA-01', {
@@ -57,4 +69,29 @@ describe('same-origin game facade', () => {
     expect((await GET(new NextRequest(origin + '/api/game/view'), context('view'))).status).toBe(404);
     expect(upstream).not.toHaveBeenCalled();
   });
+});
+
+it('replaces inbound correlation and tolerates a failing log sink', async () => {
+  vi.stubEnv('VERCEL', '0');
+  vi.stubEnv('AMI_DEV_PREVIEW', '1');
+  const untrusted = crypto.randomUUID();
+  const fetchMock = vi.fn().mockImplementation(() => new Response('{}'));
+  vi.stubGlobal('fetch', fetchMock);
+  const logger = vi.spyOn(console, 'info').mockImplementation(() => { throw new Error('sink'); });
+  try {
+    const request = () => new NextRequest(origin + '/api/game/view', {
+      headers: { 'X-Correlation-ID': untrusted },
+    });
+    const responses = await Promise.all([GET(request(), context('view')), GET(request(), context('view'))]);
+    const ids = responses.map(response => response.headers.get('x-correlation-id'));
+    expect(responses.map(response => response.status)).toEqual([200, 200]);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids).not.toContain(untrusted);
+    expect(fetchMock.mock.calls.map(([, init]) => init.headers.get('x-correlation-id'))).toEqual(ids);
+    expect(logger).toHaveBeenCalledTimes(2);
+  } finally {
+    logger.mockRestore();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  }
 });

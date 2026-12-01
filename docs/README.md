@@ -29,6 +29,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [System design](architecture/system-design.md) | Services, boundaries and architecture diagrams |
 | [Domain model](architecture/domain-model.md) | Session, checkpoint and persistence invariants |
 | [Architecture decisions](architecture/decisions.md) | Accepted technical ADRs |
+| [AMI-01 request logging](architecture/request-logging.md) | Correlation, log fields, local verification and rollback |
 | [API contracts](api/README.md) | Local wire and endpoint contracts |
 | [Narrative engine](narrative-engine.md) | Approved state IDs, transitions and five-chapter behavior |
 | [Encounter engine](encounter-engine.md) | DOG/RAT/BOAR rules, categories, energy and immutable slots |
