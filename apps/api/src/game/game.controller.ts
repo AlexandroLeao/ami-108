@@ -5,6 +5,7 @@ import type { Locale } from '../narrative/catalog';
 import { gameMode } from './game-access';
 import { GameInternalGuard } from './game-internal.guard';
 import { readSceneArtwork } from './scene-assets';
+import { recordRequestError } from '../request-logging';
 
 type HeaderResponse = { setHeader(name: string, value: string): void };
 function invalid(): never { throw new GameError(400, 'INVALID_INPUT'); }
@@ -42,6 +43,7 @@ export class GameController {
     } catch (error) {
       const status = error instanceof GameError ? error.status : 503;
       const code = error instanceof GameError ? error.code : 'SERVICE_UNAVAILABLE';
+      recordRequestError(code);
       throw new HttpException({ code, message: code, requestId: randomUUID() }, status);
     }
   }
@@ -83,12 +85,7 @@ export class GameController {
       const id = await this.sessions.asset(sessionToken(cookie), key);
       try {
         return new StreamableFile(await readSceneArtwork(id), { type: 'image/png' });
-      } catch (error) {
-        // Preview-only sanitized diagnostics: never log cookies, paths or session data.
-        if (process.env.VERCEL_ENV === 'preview') {
-          const code = error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : 'UNKNOWN';
-          console.error('game.asset.read-failed', { scene: id, code });
-        }
+      } catch {
         throw new GameError(404, 'ASSET_UNAVAILABLE');
       }
     });

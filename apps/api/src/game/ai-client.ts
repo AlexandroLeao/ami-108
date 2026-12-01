@@ -1,6 +1,8 @@
 // Internal AI transport, never exposed to the browser. No provider retry.
 import type { NarrativeState } from '../narrative/engine';
 import { randomInt } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+import { correlationHeaders, logGeneration } from '../request-logging';
 import { INTRO_FALLBACK, local, type Locale, type Localized } from '../narrative/catalog';
 import { DOG, type EncounterState } from '../narrative/encounter';
 import { RAT } from '../narrative/chapter-three-catalog';
@@ -150,6 +152,13 @@ function applyVariant(next: NarrativeState, request: GenerationRequest, variant:
 
 const reasons = new Set(['UNAVAILABLE', 'TIMEOUT', 'INVALID_OUTPUT', 'BUDGET_EXCEEDED', 'UNAUTHORIZED_CONTEXT']);
 export async function callGeneration(request: GenerationRequest, expected: string | undefined, deadlineAt: Date): Promise<GenerationResult> {
+  const start = performance.now();
+  const result = await requestGeneration(request, expected, deadlineAt);
+  logGeneration(start, result.generationReason ?? undefined);
+  return result;
+}
+
+async function requestGeneration(request: GenerationRequest, expected: string | undefined, deadlineAt: Date): Promise<GenerationResult> {
   const token = process.env.AMI_AI_INTERNAL_TOKEN;
   const url = process.env.AI_SERVICE_URL;
   if (!token || !url || !expected) return fallback('UNAVAILABLE');
@@ -160,7 +169,7 @@ export async function callGeneration(request: GenerationRequest, expected: strin
     if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) return fallback('UNAVAILABLE');
     const response = await fetch(target, {
       method: 'POST', redirect: 'error',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...correlationHeaders() },
       body: JSON.stringify({ ...request, deadlineMs: Math.min(request.deadlineMs, remaining) }),
       signal: AbortSignal.timeout(remaining),
     });

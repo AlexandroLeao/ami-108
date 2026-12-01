@@ -197,3 +197,34 @@ def test_body_limit() -> None:
         )
     assert result.status_code == 400
     assert provider.calls == []
+
+
+def test_correlation_authentication_and_failed_sink(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    identifier = str(uuid4())
+    with TestClient(create_app(FakeProvider(), TOKEN)) as client:
+        denied = client.post(
+            "/internal/generate?probe=private-query",
+            headers={"X-Correlation-ID": identifier},
+            json=payload(),
+        )
+        assert denied.status_code == 403
+        assert denied.headers["X-Correlation-ID"] != identifier
+        headers = {**HEADERS, "X-Correlation-ID": identifier}
+        duplicate = client.post(
+            "/internal/generate",
+            headers=[*headers.items(), ("X-Correlation-ID", identifier)],
+            json=payload(),
+        )
+        assert duplicate.headers["X-Correlation-ID"] != identifier
+        assert "private-query" not in capsys.readouterr().out
+
+        def broken_sink(*_args: object) -> None:
+            raise OSError("private diagnostic")
+
+        monkeypatch.setattr("app.main.write_log", broken_sink)
+        response = client.post("/internal/generate", headers=headers, json=payload())
+        assert response.headers["X-Correlation-ID"] == identifier
+        assert response.json()["status"] == "VALIDATED"
+        assert "private diagnostic" not in capsys.readouterr().out
