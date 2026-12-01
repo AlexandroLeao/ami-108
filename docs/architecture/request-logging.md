@@ -1,6 +1,6 @@
 # AMI-01 request logging
 
-**Status:** In review. Base revision `c7b523f45fb710e443aa9a6520dfb025d546dc79`.
+**Status:** Technically accepted by the owner on December 1, 2026, for development and review. PR #109 remains draft. Base revision `c7b523f45fb710e443aa9a6520dfb025d546dc79`.
 
 ## Request flow and trust
 
@@ -54,7 +54,9 @@ Captured timeout example from the final two-session correlation smoke. The model
 
 ## Rollback and continuation
 
-Revert the reviewed AMI-01 commit or its merge as a unit. In the current uncommitted workspace, preserve unrelated changes and remove only the reviewed AMI-01 diff. Re-run the campaign smoke and API contracts on disposable data. No database restoration is needed for this change. Record owner review and acceptance before changing the stage status.
+The owner accepted the implementation for development and review on December 1, 2026. The local total was 350 passing tests. [GitHub Actions run 46753869464](https://github.com/AlexandroLeao/ami-108/actions/runs/46753869464) independently passed its Python, TypeScript and history-audit jobs. The three-service correlation smoke was run locally and is outside standard CI. Production was outside this validation. See [issue #108](https://github.com/AlexandroLeao/ami-108/issues/108) and [draft PR #109](https://github.com/AlexandroLeao/ami-108/pull/109).
+
+Revert implementation commit `6c26745a66d7d25e55a8ba81c794f724e6b528d7` on an integration branch if rollback becomes necessary. Keep the Preview guard during review. Re-run the campaign smoke and API contracts on disposable data. Rollback requires no database restoration.
 
 ## Branch publication control
 
