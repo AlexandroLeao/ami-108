@@ -1,6 +1,7 @@
 // Run against a freshly migrated, disposable loopback database named ami_test.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -13,6 +14,10 @@ const api = 'http://127.0.0.1:3001';
 const ai = 'http://127.0.0.1:18000';
 const apiToken = 'synthetic-api-correlation-token';
 const aiToken = 'synthetic-ai-correlation-token';
+const traceFile = process.env.AMI_TRACE_CAPTURE;
+const tracePort = process.env.AMI_OTLP_PORT;
+assert.ok(!traceFile || tracePort, 'Capture requires a loopback OTLP port');
+const spoofedTrace = '11111111111111111111111111111111';
 const marker = 'synthetic-private-log-marker';
 const spoof = randomUUID();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -71,6 +76,8 @@ async function call(endpoint, body, cookie) {
     method: body ? 'POST' : 'GET',
     headers: {
       Origin: web, 'X-Correlation-ID': spoof,
+      traceparent: '00-' + spoofedTrace + '-1111111111111111-01',
+      tracestate: 'synthetic=' + marker, baggage: 'probe=' + marker,
       ...(cookie && { Cookie: cookie }),
       ...(body && { 'Content-Type': 'application/json' }),
     },
@@ -117,9 +124,10 @@ async function consult(locale) {
 }
 
 try {
-  start('ai', '.venv/bin/python', ['-u', '-c', python], 'services/ai', { AMI_AI_INTERNAL_TOKEN: aiToken });
+  const traceEnv = tracePort ? { AMI_OTLP_PORT: tracePort } : {};
+  start('ai', '.venv/bin/python', ['-u', '-c', python], 'services/ai', { ...traceEnv, AMI_AI_INTERNAL_TOKEN: aiToken });
   start('api', process.execPath, ['dist/main.js'], 'apps/api', {
-    DATABASE_URL: db.href, AMI_DEV_PREVIEW: '1', AMI_AI_GENERATION: '1',
+    ...traceEnv, DATABASE_URL: db.href, AMI_DEV_PREVIEW: '1', AMI_AI_GENERATION: '1',
     AI_SERVICE_URL: ai, AMI_AI_INTERNAL_TOKEN: aiToken, AMI_API_INTERNAL_TOKEN: apiToken,
   });
   start('web', process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3000'], 'apps/web', {
@@ -160,6 +168,65 @@ try {
     assert.match(row.timestamp, /^\d{4}-\d{2}-\d{2}T/);
     assert.ok(Number.isInteger(row.durationMs) && row.durationMs >= 0);
     console.log(JSON.stringify(row));
+  }
+  if (traceFile) {
+    const capture = await waitFor(async () => {
+      const raw = await readFile(traceFile, 'utf8');
+      const spans = raw.trim().split('\n').filter(Boolean).flatMap(line =>
+        JSON.parse(line).resourceSpans.flatMap(resource => resource.scopeSpans.flatMap(scope =>
+          scope.spans.map(span => ({
+            ...span,
+            service: resource.resource.attributes.find(a => a.key === 'service.name').value.stringValue,
+            attrs: Object.fromEntries((span.attributes ?? []).map(a => [a.key, a.value])),
+          })),
+        )),
+      );
+      const groups = results.map(result => spans.filter(span =>
+        span.attrs['ami.correlation_id']?.stringValue === result.id,
+      ));
+      if (groups.some(group => group.length < 2)) return false;
+      const chains = groups.map(group => spans.filter(span => span.traceId === group[0].traceId));
+      return chains.every(chain => chain.length >= 3) && { raw, spans, chains };
+    });
+    for (const privateValue of [marker, apiToken, aiToken, spoof, ...results.flatMap(result => result.privateValues)]) {
+      assert.ok(!capture.raw.includes(privateValue), 'Private value appeared in trace payload');
+    }
+    assert.notEqual(capture.chains[0][0].traceId, capture.chains[1][0].traceId);
+    const allowedAttrs = new Set(['ami.correlation_id', 'ami.generation.outcome', 'http.response.status_code']);
+    for (const span of capture.spans) {
+      assert.ok(Object.keys(span.attrs).every(key => allowedAttrs.has(key)));
+      assert.ok(!span.events?.length && !span.links?.length && !span.traceState && !span.status?.message);
+      assert.notEqual(Buffer.from(span.traceId, 'base64').toString('hex'), spoofedTrace);
+    }
+    for (const [index, chain] of capture.chains.entries()) {
+      assert.equal(chain.length, 3);
+      const root = chain.find(span => span.name === 'game.request');
+      const client = chain.find(span => span.name === 'ai.generate' && span.service === 'ami-api');
+      const child = chain.find(span => span.name === 'ai.generate' && span.service === 'ami-ai');
+      assert.ok(root && client && child);
+      assert.equal(root.service, 'ami-api');
+      assert.equal(root.kind, 'SPAN_KIND_SERVER');
+      assert.equal(client.kind, 'SPAN_KIND_CLIENT');
+      assert.equal(child.kind, 'SPAN_KIND_SERVER');
+      assert.ok(!root.parentSpanId);
+      assert.equal(client.parentSpanId, root.spanId);
+      assert.equal(child.parentSpanId, client.spanId);
+      assert.equal(child.attrs['ami.correlation_id'].stringValue, results[index].id);
+      assert.equal(root.attrs['ami.correlation_id'].stringValue, results[index].id);
+      for (const span of [client, child]) {
+        assert.equal(span.attrs['ami.generation.outcome'].stringValue, index ? 'fallback' : 'validated');
+      }
+      const hex = value => Buffer.from(value, 'base64').toString('hex');
+      console.log(JSON.stringify({
+        traceId: hex(root.traceId), correlationId: results[index].id,
+        spans: [root, client, child].map(span => ({
+          service: span.service, name: span.name, kind: span.kind, id: hex(span.spanId),
+          parent: span.parentSpanId ? hex(span.parentSpanId) : null,
+          outcome: span.attrs['ami.generation.outcome']?.stringValue,
+        })),
+      }));
+    }
+    console.log('OTLP trace smoke passed (parentage, isolation, explicit attributes and privacy).');
   }
   console.log('Three-service correlation smoke passed (validated and timed-out stub, replay and privacy).');
 } finally {

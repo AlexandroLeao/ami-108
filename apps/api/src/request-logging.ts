@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { performance } from 'node:perf_hooks';
+import { finishGameSpan, updateSpanCorrelation, withGameSpan } from './telemetry';
 
 const header = 'x-correlation-id';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -29,15 +30,23 @@ function emit(event: 'http.completed' | 'http.aborted' | 'ai.completed', entry: 
   }
 }
 
-export function logRequest(_request: IncomingMessage, response: ServerResponse, next: () => void) {
+export function logRequest(request: IncomingMessage, response: ServerResponse, next: () => void) {
   const entry = { correlationId: randomUUID(), response };
   const start = performance.now();
   response.setHeader(header, entry.correlationId);
-  response.once('finish', () => emit('http.completed', entry, start, response.statusCode));
-  response.once('close', () => {
-    if (!response.writableFinished) emit('http.aborted', entry, start);
+  return withGameSpan(entry.correlationId, request.url?.startsWith('/game/') ?? false, span => {
+    response.once('finish', () => {
+      finishGameSpan(span, response.statusCode);
+      emit('http.completed', entry, start, response.statusCode);
+    });
+    response.once('close', () => {
+      if (!response.writableFinished) {
+        finishGameSpan(span);
+        emit('http.aborted', entry, start);
+      }
+    });
+    context.run(entry, next);
   });
-  context.run(entry, next);
 }
 
 // Only the guard that verifies the existing service credential may adopt an ID.
@@ -45,6 +54,7 @@ export function adoptCorrelationId(value: unknown) {
   const entry = context.getStore();
   if (!entry || typeof value !== 'string' || value.length !== 36 || !uuid.test(value)) return;
   entry.correlationId = value;
+  updateSpanCorrelation(value);
   entry.response.setHeader(header, value);
 }
 
