@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "ami-01/structured-logging": false
+      "ami-01/structured-logging": false,
+      "ami-02/opentelemetry": false
     }
   },
   "services": {

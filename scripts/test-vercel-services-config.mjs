@@ -9,7 +9,9 @@ const config = JSON.parse(readFileSync(resolve(root, 'vercel.json'), 'utf8'));
 const services = config.services;
 assert.deepEqual(Object.keys(services).sort(), ['ai', 'api', 'web']);
 assert.deepEqual(Object.keys(config).sort(), ['$schema', 'git', 'rewrites', 'services']);
-assert.deepEqual(config.git, { deploymentEnabled: { 'ami-01/structured-logging': false } });
+assert.deepEqual(config.git, {
+  deploymentEnabled: { 'ami-01/structured-logging': false, 'ami-02/opentelemetry': false },
+});
 for (const [name, expectedRoot] of [['web', 'apps/web'], ['api', 'apps/api'], ['ai', 'services/ai']]) {
   const service = services[name];
   assert.equal(service.root, expectedRoot);
