@@ -1,0 +1,8 @@
+[
+  {"query":"How should I care for young plants under glass?","status":"answered","source":"synthetic:greenhouse"},
+  {"query":"How can travelers get to the other side of the river?","status":"answered","source":"synthetic:transport"},
+  {"query":"How do I locate historical documents in storage?","status":"answered","source":"synthetic:archive"},
+  {"query":"What equipment helps during a power outage?","status":"answered","source":"synthetic:battery"},
+  {"query":"What are the principal moons of Jupiter?","status":"insufficient"},
+  {"query":" ","status":"invalid"}
+]
