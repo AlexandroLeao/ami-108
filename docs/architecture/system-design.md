@@ -18,25 +18,55 @@ NestJS is the authoritative gameplay service for all five chapters, DOG/RAT/BOAR
 flowchart LR
   Player["Person: player"] -->|Browser HTTPS| Game["System: AMI-108"]
   Owner["Person: project owner"] -->|Review and validate| Game
-  Game -->|Bounded dialogue selection| Provider["Groq in Production / optional local Ollama"]
+  Game -->|Bounded dialogue selection| Provider["Groq in Production"]
 ```
 
-## C4 level 2 — containers
+## C4 level 2 — hosted containers
 
 ```mermaid
 flowchart LR
-  Browser["Player browser"] -->|"Same-origin HTTP(S)"| Web["Next.js / React / TypeScript"]
-  Web -->|"Internal REST; session credential"| API["NestJS / TypeScript"]
-  API -->|"Prisma, transactions"| DB[("PostgreSQL")]
-  API -->|"Internal validated request"| AI["FastAPI / Python / Pydantic"]
-  AI -->|"Provider adapter; approved candidates only"| Model["Groq in Production / optional local Ollama"]
-  API -->|"Authorized image bytes"| Art["Private scene asset storage"]
-  GH["GitHub Actions"] -.-> Web
-  GH -.-> API
-  GH -.-> AI
+  Browser["Player browser"] -->|HTTPS| Web["Public Next.js facade"]
+  subgraph Vercel["Vercel Services"]
+    Web -->|Private binding| API["NestJS game authority"]
+    API -->|Private binding| AI["FastAPI inference boundary"]
+    API --> Art["Gated scene assets"]
+  end
+  API -->|Prisma transactions| DB[("Neon PostgreSQL")]
+  AI -->|Approved response candidates| Groq["Groq"]
 ```
 
-Browser requests go through the web origin; Next route handlers proxy the game API without exposing the internal service URL or secrets. NestJS validates session ownership and current state for every read and mutation. PostgreSQL is the sole durable authority. FastAPI is internal, stateless with respect to game state, and never chooses outcomes. Local storage for derived image files is sufficient for the MVP; S3 is conditional, not a current dependency. Public URLs and bundled assets are not access control. Stream authorized image bytes through the game API; no future scene assets under public web directories.
+Next.js proxies game requests through the same origin. NestJS validates
+session ownership and the current state, streams authorized artwork, and
+persists authoritative progress through Prisma. FastAPI has no game-state
+authority. The browser has no direct private service binding.
+
+## Observability and isolated laboratories
+
+The Web creates correlation IDs for facade requests. Authenticated internal
+hops reuse those IDs in structured JSON events across Web, API and AI.
+Correlation IDs are diagnostic and separate from persistent command IDs.
+The instrumentation uses bounded, sanitized fields and emits no prompt or
+session content. [Request logging](request-logging.md)
+
+NestJS and FastAPI support optional OpenTelemetry spans and loopback-only
+Prometheus metrics. Both are disabled under the Vercel runtime guard.
+Grafana, Tempo and k6 operate in isolated labs alongside optional local
+telemetry; application requests are independent of those processes.
+[Tracing](distributed-tracing.md) · [Metrics](prometheus-metrics.md) ·
+[Observability milestone](observability-performance-milestone.md)
+
+```mermaid
+flowchart LR
+  Docker["Disposable Compose and test services"] --> Telemetry["Prometheus, Grafana, Tempo and k6"]
+  SQL["Disposable PostgreSQL"] --> Experiments["SQL profiling and Redis comparison"]
+  Infra["Offline IAM and Terraform mocks"] --> Kind["Disposable kind integration"]
+  Corpus["Synthetic corpus"] --> Retrieval["MiniLM and disposable pgvector"]
+  Retrieval --> Workflows["LangChain and LangGraph with simulated generation"]
+```
+
+The infrastructure experiments require no AWS resources. The vector and
+workflow labs have separate dependencies, synthetic inputs and no route
+into the hosted application. [Roadmap lab index](bounded-ai-workflow-lab.md#roadmap-checkpoint)
 
 ## C4 level 3 — NestJS components
 
@@ -62,7 +92,7 @@ The domain engine is deterministic and server-side. The persisted session/receip
 ## Deployment and environments
 
 - **Production:** Vercel Web with same-origin facade, private NestJS and FastAPI bindings, Groq inference and Neon PostgreSQL. The canonical game URL is public, while Preview and deployment-specific URLs remain protected. Five database migrations and UTC-day budgets were accepted for the portfolio release.
-- **Local development:** Docker Compose on Google Cloud Shell, with separate persisted private backups. The last owner-verified local VM was safely paused with optional Ollama generation disabled. Cloud Shell volumes are not durable backups.
+- **Local development:** Docker Compose in an isolated checkout. The historical Cloud Shell environment has separate private backups. The last owner-verified local VM was safely paused with optional Ollama generation disabled. Cloud Shell volumes are not durable backups.
 - **CI:** GitHub Actions validates code, tests, migration compatibility, documentation and campaign smoke. Do not infer public reliability or security certification from CI alone.
 
 See [Vercel deployment verification](../vercel-deployment-preflight.md), [development guidance](../development.md) and [release readiness](../release-readiness-matrix.md).

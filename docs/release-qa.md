@@ -2,6 +2,17 @@
 
 > **Scope:** dated implementation, security and manual QA evidence. For **current** runtime, most recent backup and release decisions, use [release readiness](release-readiness-matrix.md). For pending browser tests and owner-reported keyboard/zoom passes, use the [acceptance worksheet](final-qa-acceptance-worksheet.md). Historical outcomes below are not new tests on the stopped VM.
 
+## December 2 implementation verification
+
+The final engineering implementation passed standard CI and the independent
+pgvector lab on the same revision. Standard CI ran the application suites,
+Prisma checks against disposable PostgreSQL, and the built campaign smoke
+with twelve artwork hashes. The hosted follow-up checked the menu and
+`/health`. It did not replay the campaign or call hosted inference. The
+[release matrix](release-readiness-matrix.md) owns the exact SHA, counts and
+links. For historical launch acceptance and private recovery, see the records
+below and the [readiness history](release-readiness-history.md).
+
 ## Historical pre-recovery read-only inspection — November 20
 
 Owner reopened Cloud Shell and ran the approved non-mutating diagnostic. Local accepted `14ea583` remained clean, `.env` restricted and ignored, and the newest **182,626-byte** 7-session archive passed SHA-256 checking. **No AMI containers or volumes were found**. Root had **10 GiB available (92% used)**; `/home` had **1.7 GiB**. The seven sessions were counted during the last verified safe pause, **not on this fresh VM**; no restore, gameplay or real-provider evaluation has yet been performed on it. Keep #12 open and inspect Docker image/disk headroom before any replacement VM rebuild.
@@ -12,7 +23,7 @@ The owner ran the reviewed dynamic-count safe-pause procedure against clean appr
 
 This records **functional QA and safe pause**, not screen-reader, automated accessibility, formal security, p95 performance, hosted deployment or release approval. Issues #12–#15 remain open.
 
-## Latest owner-reported private gameplay acceptance — November 19, 2026
+## Historical owner-reported private gameplay acceptance — November 19, 2026
 
 After pinned local model direct **10/10 VALIDATED** bilingual regression and guarded API-only activation, the owner reports that Continue still works and that they ran new-game tests on **mobile and desktop in PT-BR and English**. The game operated normally and generated **more varied RANDOM responses** in those sessions. This resolves the outstanding **owner functional confirmation of browser-level local inference** on the recovered VM, based on their report. No aggregate per-request `VALIDATED`/fallback receipt count, number of newly created sessions, sustained p95 latency, screen-reader pass, reduced-motion pass or formal automated a11y/security scan was supplied; **do not fabricate any of those outcomes**.
 
@@ -87,7 +98,7 @@ Owner confirmed existing Continue, Tab/Shift+Tab, Enter, Escape, 200% zoom and m
 
 Owner authorized a PT-BR/EN content warning before New game (violence, blood, strong language, horror); 16+ is a provisional editorial recommendation, not an official classification or age-verification gate. No date of birth or additional personal data collected. Extras makes the warning accessible and identifies AMI-108 as an original non-profit project. Owner accepted final preview; CI 44590534060 passed five new warning tests and all existing checks (206 total). Keyboard/accessibility release audit remains separate. For release in Brazil, consult the [current MJSP guide, 5th edition (2025)](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/paginas-classificacao-indicativa/guia-de-classificacao), [games/apps guidance](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/paginas-classificacao-indicativa/jogos-e-apps) and [Portaria MJSP 1.048/2025, arts. 5 and 43–50](https://bibliotecadigital.mj.gov.br/bitstream/1/15993/2/PRT_GM_2025_1048.pdf). Article 45 specifies IARC or authorized self-classification for digital-only distribution; article 46 allows prior analysis. Free distribution is not automatically exempt. Review the complete game and all interactive elements, appropriate procedure for standalone web distribution, required symbols/descriptors and any applicable age-assurance obligations before public release. No official symbol or certificate has been claimed; the local warning is not a substitute for those requirements.
 
-## Known release blockers
+## Historical release blockers and scope limits
 
 - Local preview is intentionally gated by `AMI_DEV_PREVIEW=1`; production entry point and enforcement are not yet implemented.
 - No production rate limiter or session cleanup/retention job has been evidenced; the 30-day expiry is provisional.
@@ -95,4 +106,4 @@ Owner authorized a PT-BR/EN content warning before New game (violence, blood, st
 - Final Day 4 archive/checksum, restore, live frontend installation and pinned inference reactivation verified.
 - Complete private source synchronization, final portfolio and release decisions remain tracked separately.
 
-This document records the review of the current source and existing test evidence. It does not certify security, deployment, accessibility or performance.
+This document records the source and test evidence available at the dated checkpoints above. It does not certify security, deployment, accessibility or performance.

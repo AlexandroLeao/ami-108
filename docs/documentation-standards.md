@@ -41,7 +41,7 @@ Keep the **latest environment/backup checkpoint only in release readiness**. Oth
 
 Every live runbook must provide: **scope**, **preconditions**, **read-only inspection**, **actions**, **verification**, **failure/stop behavior**, **data protection**, and **what not to execute**. Commands written for a prior VM, a different AI generation flag or an already completed restoration belong in an archive, **not** in a current copyable procedure.
 
-Never recommend `pg_restore` into a populated database, `docker compose down -v`, Docker pruning, deleting backups, exposing secrets, replacing `.env`, forced git fast-forward or downloading the model without confirming resource and identity guards. The reviewed local game revision and the documentation branch may legitimately differ.
+Never recommend `pg_restore` into a populated database, `docker compose down -v`, Docker pruning, deleting backups, exposing secrets, replacing `.env`, forced git fast-forward or downloading the model without confirming resource and identity guards. The reviewed local game revision and the current public engineering branch may legitimately differ.
 
 ## Architecture and API evidence
 

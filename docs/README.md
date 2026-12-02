@@ -21,7 +21,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [Dependency audit](dependency-security-audit.md) | Dated advisories, prepublication Git history pattern scan and limitations | No perpetual security, rights or secret-history certification |
 | [Brazilian game classification](release-classification.md) | Official MJSP/IARC paths, owner procedure and rating-display boundaries | No official classification has been obtained |
 
-## Implementation and design
+## Architecture, contracts and engineering labs
 
 | Document | Owns |
 | --- | --- |
@@ -51,7 +51,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [Assets](assets.md) | Original scene images and asset workflow |
 | [AI/RAG](ai-rag.md) | Server-bounded facts, generation authorization and fallbacks |
 | [Optional cloud inference evaluation](cloud-inference-evaluation.md) | Proposed Workers AI connector, privacy/cost gates, local/offline tests and provider-acceptance plan | **Not activated / no deployment** |
-| [Groq Free inference evaluation](groq-inference-evaluation.md) | Strict model contract and dated runner/Preview acceptance evidence | Historical qualification; current Production receipts are in release readiness |
+| [Groq Free inference evaluation](groq-inference-evaluation.md) | Strict model contract and dated runner/Preview acceptance evidence | Historical qualification; see release readiness for the current deployment |
 | [Local AI evaluation](ai-local-evaluation.md) | **Dated** real-model evaluation and activation history |
 
 ## Historical and audit references

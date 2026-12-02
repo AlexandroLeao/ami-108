@@ -16,6 +16,7 @@
 | [008](#adr-008--complete-campaign-without-model-authority) | Deterministic finale | Accepted; implemented | PR #38 |
 | [009](#adr-009--optional-cloudflare-inference-without-gameplay-authority) | Optional Cloudflare Workers AI connector | Proposed; OFF by default | Isolated connector PR (no account/network use) |
 | [010](#adr-010--free-first-groq-structured-inference-as-optional-provider) | Free-first Groq structured inference | Accepted and active in Production | Runner/Preview acceptance and Production receipts |
+| [011](#adr-011--keep-engineering-labs-outside-the-game-runtime) | Isolate laboratory dependencies and data | Accepted; implemented | Roadmap laboratory checkpoint |
 
 ## ADR-001 — Authoritative modular NestJS API
 
@@ -136,6 +137,30 @@
 **Alternatives considered:** Continuing to adjust Gemma after exhausted owner-run evidence was inefficient; keeping a resident Ollama/Qwen server requires memory/disk capacity and possibly hosting cost; directly exposing an OpenAI-compatible API from the browser would leak credentials. Arbitrary third-party endpoints and unconstrained chat would exceed approved narrative authority.
 
 **Consequences:** Offline negative-path, provider-only, runner 2/2 and protected hosted bilingual session-receipt evidence are in the [Groq evaluation](../groq-inference-evaluation.md). The samples do not establish sustained public quota, compliance, data retention or Production reliability. Selecting an authorized prewritten line is **real inference, not free-form narrative generation**. The public portfolio release was subsequently owner-approved under closed [issue #15](https://github.com/AlexandroLeao/ami-108/issues/15). No paid upgrade, gameplay authority or free-form dialogue is implied.
+
+## ADR-011 — Keep engineering labs outside the game runtime
+
+**Status:** Accepted through the integrated roadmap stages as of December 2, 2026.
+
+**Context:** The roadmap evaluates observability, data access, infrastructure
+and AI techniques without changing the approved game or increasing hosting
+costs and data exposure.
+
+**Decision:** Keep operational tools and experiments in isolated environments
+with synthetic data. Keep tracing and metrics opt-in and disabled on Vercel.
+Keep Redis, vector retrieval and experimental AI workflows outside the game.
+Use disposable Kubernetes and mocked Terraform for infrastructure evidence.
+
+**Alternatives considered:** Installing lab services as production dependencies
+would increase deployment and data-handling scope. Adopting Redis for reads
+would add an extra hop despite its measured disadvantage. Using hosted vector
+search or live generation would require separate privacy, financial and
+quality gates.
+
+**Consequences:** Labs can be reproduced independently. Game operation does
+not depend on their availability, and lab measurements do not certify
+production capacity or AI quality. External AWS deployment remains deferred.
+[Roadmap checkpoint](bounded-ai-workflow-lab.md#roadmap-checkpoint)
 
 ## Historical decisions and revisions
 

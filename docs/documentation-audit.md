@@ -1,6 +1,8 @@
 # Documentation audit — November 20, 2026
 
-**Audit type:** complete version-controlled **technical documentation** editorial review, performed on a **draft GitHub branch**, not a production or private-canonical-source certification. The baseline is the owner-approved game runtime `14ea583`; later GitHub changes are editorial/operational and must not silently update the working game.
+**Archived November snapshot.** See [release readiness](release-readiness-matrix.md) for current facts.
+
+**Audit type:** complete version-controlled **technical documentation** editorial review, performed on a **draft GitHub branch**, not a production or private-canonical-source certification. The baseline is the owner-approved game runtime `14ea583`; at this audit checkpoint the later GitHub changes were editorial/operational and must not silently update the working game.
 
 ## Scope and method
 
