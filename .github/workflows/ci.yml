@@ -159,7 +159,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned lab-only client
-        run: python -m pip install --no-deps --only-binary=:all: --require-hashes -r scripts/redis-lab/requirements.txt
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --require-hashes -r scripts/redis-lab/requirements.txt
       - name: Pull pinned Redis image
         run: docker pull redis:8.6.8-alpine
       - name: Compare direct reads and optional Redis cache
