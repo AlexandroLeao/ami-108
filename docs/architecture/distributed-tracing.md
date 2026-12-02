@@ -44,3 +44,7 @@ Sanitized sample from concurrent laboratory traffic, with one successful generat
 ## Rollback and review
 
 Unset `AMI_OTLP_PORT` to disable export. Revert the AMI-02 implementation commit on its integration branch to remove instrumentation, and keep the branch Preview safeguard during review. Re-run local regression commands in a fresh disposable environment. No database restoration is required. The stacked PR targets the AMI-01 branch. Omit branch-specific operational guards from a future integration into `main` after verifying a separate deployment block.
+
+## Technical acceptance
+
+On December 2, 2026, the owner accepted AMI-02 for development and review at `7ac5c4c20eadd46db78273f2de258078cd06e0bf`. The verified scope includes NestJS and FastAPI spans, authenticated traceparent, correlation UUIDs and bounded local OTLP export with collector failure isolation. Next.js tracing remains deferred. The OTLP smoke was run locally and remains outside standard CI. The 350 local tests and two omitted live Groq cases are separate from [CI 46756356324](https://github.com/AlexandroLeao/ami-108/actions/runs/46756356324), whose three jobs passed. No hosted validation or additional cost was recorded. [Issue #110](https://github.com/AlexandroLeao/ami-108/issues/110) and [draft PR #111](https://github.com/AlexandroLeao/ami-108/pull/111) retain the acceptance record.
