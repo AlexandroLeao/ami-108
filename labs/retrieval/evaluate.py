@@ -9,6 +9,8 @@ from time import perf_counter
 
 import psycopg
 
+from chain_evaluation import evaluate_chain
+
 from retrieval import Encoder, ingest, search, supported
 
 FIXTURES = json.loads(Path(__file__).with_name("fixtures.json").read_text())
@@ -60,6 +62,7 @@ def main():
 
         report = evaluate(reference)
         report["engine"] = "numpy-exact-reference"
+        report["chain"] = evaluate_chain(reference)
     else:
         if os.environ.get("AMI_RETRIEVAL_OWNED_DB") != "1":
             raise SystemExit("Use the disposable database launcher")
@@ -72,7 +75,11 @@ def main():
             count = ingest(conn, model, FIXTURES["documents"])
             assert ingest(conn, model, FIXTURES["documents"]) == count
             assert conn.execute("SELECT count(*) FROM ami_retrieval_lab.chunks").fetchone()[0] == count
-            report = evaluate(lambda query, k: search(conn, model, query, k))
+            def retrieve(query, k):
+                return search(conn, model, query, k)
+
+            report = evaluate(retrieve)
+            report["chain"] = evaluate_chain(retrieve)
             report.update(engine="pgvector", chunks=count)
     report.update(elapsed_s=perf_counter() - start, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     print(json.dumps(report, indent=2))
