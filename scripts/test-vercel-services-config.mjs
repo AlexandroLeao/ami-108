@@ -14,6 +14,7 @@ assert.deepEqual(config.git, {
     'ami-01/structured-logging': false,
     'ami-02/opentelemetry': false,
     'ami-03/prometheus': false,
+    'ami-04/grafana-tempo': false,
   },
 });
 for (const [name, expectedRoot] of [['web', 'apps/web'], ['api', 'apps/api'], ['ai', 'services/ai']]) {
