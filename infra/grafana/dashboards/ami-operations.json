@@ -1,0 +1,706 @@
+{
+  "uid": "ami-observability",
+  "title": "AMI-108 Operations",
+  "tags": [
+    "ami-108",
+    "local"
+  ],
+  "editable": false,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "timezone": "browser",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Scrape availability",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 2,
+      "title": "Scrape target state",
+      "description": "1 means the scrape succeeded; 0 means the target could not be scraped. This does not measure game readiness.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "up{job=~\"ami-api|ami-ai\"}",
+          "legendFormat": "{{job}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Samples per scrape",
+      "description": "Samples exposed per recorded scrape.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "scrape_samples_scraped{job=~\"ami-api|ami-ai\"}",
+          "legendFormat": "{{job}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "HTTP requests and errors",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 5,
+      "title": "Requests since process start",
+      "description": "Cumulative observations may reset when the monitored process restarts.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "sum by(job) (({__name__=~\"ami_(api|ai)_http_request_duration_seconds_count\",job=~\"ami-api|ami-ai\"}))",
+          "legendFormat": "{{job}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Request rate",
+      "description": "Rate derived from HTTP histogram counts. Short captures may have gaps.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "sum by(job) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_count\",job=~\"ami-api|ami-ai\"}[$__rate_interval]))",
+          "legendFormat": "{{job}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Request rate by operation",
+      "description": "Operations are fixed in the backend.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "sum by(job,operation) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_count\",job=~\"ami-api|ami-ai\"}[$__rate_interval]))",
+          "legendFormat": "{{job}} \u00b7 {{operation}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Request rate by status class",
+      "description": "Split by bounded HTTP status class.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "sum by(job,status_class) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_count\",job=~\"ami-api|ami-ai\"}[$__rate_interval]))",
+          "legendFormat": "{{job}} \u00b7 {{status_class}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "HTTP 4xx and 5xx fraction",
+      "description": "Fraction is shown only when traffic is observed. A missing error series counts as zero only during observed traffic.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "(sum by(job) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_count\",job=~\"ami-api|ami-ai\",status_class=~\"4xx|5xx\"}[$__rate_interval])) or (0 * sum by(job) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_count\",job=~\"ami-api|ami-ai\"}[$__rate_interval])))) / (sum by(job) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_count\",job=~\"ami-api|ami-ai\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{job}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Latency",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 11,
+      "title": "HTTP p50 by service",
+      "description": "Bucket-based estimate. Sparse traffic can produce gaps.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "histogram_quantile(0.50, sum by(job,le) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_bucket\",job=~\"ami-api|ami-ai\"}[$__rate_interval])))",
+          "legendFormat": "{{job}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "HTTP p95 by service",
+      "description": "Bucket-based estimate. Local data is not a production capacity result.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by(job,le) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_bucket\",job=~\"ami-api|ami-ai\"}[$__rate_interval])))",
+          "legendFormat": "{{job}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "HTTP p95 by operation",
+      "description": "Series require sufficient samples in the evaluation window.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by(job,operation,le) (rate({__name__=~\"ami_(api|ai)_http_request_duration_seconds_bucket\",job=~\"ami-api|ami-ai\"}[$__rate_interval])))",
+          "legendFormat": "{{job}} \u00b7 {{operation}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Inference boundary p95",
+      "description": "API round trips and provider invocations use different boundaries.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(ami_api_ai_client_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "NestJS round trip",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(ami_ai_provider_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "FastAPI provider attempt",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "AI outcomes",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 16,
+      "title": "NestJS HTTP attempts",
+      "description": "Cumulative outcomes. Each boundary is shown separately; series may reset on service restart.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "sum by(outcome) (ami_api_ai_client_attempts_total)",
+          "legendFormat": "{{outcome}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 17,
+      "title": "FastAPI provider attempts",
+      "description": "Cumulative outcomes. Each boundary is shown separately; series may reset on service restart.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 46,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "sum by(outcome) (ami_ai_provider_attempts_total)",
+          "legendFormat": "{{outcome}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 18,
+      "title": "FastAPI generation results",
+      "description": "Cumulative outcomes. Each boundary is shown separately; series may reset on service restart.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ami-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ami-prometheus"
+          },
+          "expr": "sum by(outcome) (ami_ai_generation_results_total)",
+          "legendFormat": "{{outcome}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    }
+  ],
+  "links": [
+    {
+      "title": "Investigate traces in Explore",
+      "type": "link",
+      "url": "/explore",
+      "targetBlank": false,
+      "tooltip": "Choose AMI Tempo and use TraceQL or a trace ID."
+    }
+  ]
+}

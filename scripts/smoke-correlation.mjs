@@ -1,5 +1,6 @@
 // Run against a freshly migrated, disposable loopback database named ami_test.
 import assert from 'node:assert/strict';
+import { checkVisualization } from './check-grafana-smoke.mjs';
 import { checkMetrics } from './check-prometheus-smoke.mjs';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -241,6 +242,13 @@ try {
       }));
     }
     console.log('OTLP trace smoke passed (parentage, isolation, explicit attributes and privacy).');
+  }
+  if (process.env.AMI_GRAFANA_URL) {
+    assert.ok(metricsToken && prometheus && tracePort && !traceFile, 'Grafana lab uses Tempo as the only OTLP receiver');
+    await checkVisualization({
+      address: process.env.AMI_GRAFANA_URL, password: process.env.AMI_GRAFANA_PASSWORD,
+      results, privateValues: [metricsToken, ...privateValues], waitFor,
+    });
   }
   console.log('Three-service correlation smoke passed (validated and timed-out stub, replay and privacy).');
 } finally {
