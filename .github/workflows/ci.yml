@@ -86,6 +86,14 @@ jobs:
           node-version: "22"
       - name: Guard Vercel Services private routing
         run: node scripts/test-vercel-services-config.mjs
+      - name: Validate local Grafana and Tempo configuration guards
+        run: |
+          bash -n scripts/run-observability-lab.sh
+          node scripts/check-observability-config.mjs
+      - name: Validate offline performance lab guards
+        run: |
+          node scripts/performance/check-config.mjs
+          node --check scripts/performance/run-lab.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ami-108/api exec prisma validate
       - run: pnpm db:generate

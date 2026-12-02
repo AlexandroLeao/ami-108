@@ -8,7 +8,13 @@ const root = resolve(import.meta.dirname, '..');
 const config = JSON.parse(readFileSync(resolve(root, 'vercel.json'), 'utf8'));
 const services = config.services;
 assert.deepEqual(Object.keys(services).sort(), ['ai', 'api', 'web']);
-assert.deepEqual(Object.keys(config).sort(), ['$schema', 'rewrites', 'services']);
+const { git, ...permanentConfig } = config;
+assert.deepEqual(Object.keys(permanentConfig).sort(), ['$schema', 'rewrites', 'services']);
+const integrationBranch = 'integration/ami-observability-performance';
+const currentBranch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME;
+if (git !== undefined || currentBranch === integrationBranch) {
+  assert.deepEqual(git, { deploymentEnabled: { [integrationBranch]: false } });
+}
 for (const [name, expectedRoot] of [['web', 'apps/web'], ['api', 'apps/api'], ['ai', 'services/ai']]) {
   const service = services[name];
   assert.equal(service.root, expectedRoot);
@@ -59,4 +65,5 @@ assert.deepEqual(config.rewrites, [
 ]);
 assert.ok(!JSON.stringify(config).includes('AMI_DEV_PREVIEW'));
 assert.ok(!JSON.stringify(config).includes('AMI_GROQ_API_KEY'));
+assert.ok(!JSON.stringify(config).includes('AMI_METRICS_TOKEN'));
 console.log('Vercel Services configuration: only Web is publicly routed; API/AI use private bindings.');
