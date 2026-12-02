@@ -90,6 +90,12 @@ jobs:
         run: |
           bash -n scripts/run-observability-lab.sh
           node scripts/check-observability-config.mjs
+      - name: Verify Linux operations and offline IAM matrix
+        run: |
+          bash -n scripts/operations/preflight.sh
+          bash -n scripts/operations/health.sh
+          python3 scripts/operations/test_operations.py
+          python3 infra/aws/iam/test_policy.py
       - name: Validate offline performance lab guards
         run: |
           node scripts/performance/check-config.mjs
