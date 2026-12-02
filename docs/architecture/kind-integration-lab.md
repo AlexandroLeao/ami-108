@@ -53,3 +53,6 @@ and production Dockerfiles are unaffected.
 
 See [Docker Buildx exporters](https://docs.docker.com/build/exporters/) and
 [the kind image-loading guide](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster).
+
+The corrected image import must pass fresh Kubernetes and regression
+checks on the final pull request candidate before integration.
