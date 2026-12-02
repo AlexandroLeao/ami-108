@@ -32,6 +32,8 @@
 
 ## Documentation and PR workflow
 
+- For roadmap work, produce engineering, maintenance, operation, verification, security and continuity documentation only. Preserve existing learning materials.
+
 - Repository-facing docs, issues, PRs, ADRs, commit messages, identifiers and comments are written in **clear English**; preserve exact PT-BR/EN game text. Use the [documentation standards](docs/documentation-standards.md): concise ownership, links instead of duplicate status paragraphs, dated evidence, and separated historical instructions.
 - Review the targeted files and potential security/privacy impact; record **what was actually run** and known limitations. Do not represent CI, health endpoints, manual samples or prior-VM inference as public-release acceptance.
 - Protect `main`: use scoped branches, reviewable PRs and CI. **Do not merge without explicit owner approval.** Do not modify approved game content to satisfy a documentation or deadline request.
