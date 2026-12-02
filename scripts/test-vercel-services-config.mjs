@@ -10,7 +10,7 @@ const services = config.services;
 assert.deepEqual(Object.keys(services).sort(), ['ai', 'api', 'web']);
 const { git, ...permanentConfig } = config;
 assert.deepEqual(Object.keys(permanentConfig).sort(), ['$schema', 'rewrites', 'services']);
-const reviewBranches = ['integration/ami-observability-performance', 'ami-06/sql-profiling', 'ami-07/redis-cache-lab', 'ami-08/operations-iam-lab', 'ami-09/terraform-mock-plan', 'ami-10/kind-integration-lab', 'ami-12/embeddings-pgvector-rag', 'ami-13/langchain-evaluation'];
+const reviewBranches = ['integration/ami-observability-performance', 'ami-06/sql-profiling', 'ami-07/redis-cache-lab', 'ami-08/operations-iam-lab', 'ami-09/terraform-mock-plan', 'ami-10/kind-integration-lab', 'ami-12/embeddings-pgvector-rag', 'ami-13/langchain-evaluation', 'ami-14/langgraph-workflow'];
 const currentBranch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME;
 assert.deepEqual(git, { deploymentEnabled: Object.fromEntries(reviewBranches.map(branch => [branch, false])) });
 if (currentBranch && reviewBranches.includes(currentBranch)) {

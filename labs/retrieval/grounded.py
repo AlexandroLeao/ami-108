@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Awaitable, Callable, Literal
 
 from langchain_core.runnables import RunnableLambda
+from langsmith import tracing_context
 
 from retrieval import supported, validate_query
 
@@ -68,8 +69,9 @@ async def run_chain(query: str, retrieve: Retrieve, model: Model = simulated_mod
     except ValueError:
         return Result("invalid", reason="invalid_query")
     try:
-        async with asyncio.timeout(timeout):
-            return await build_chain(retrieve, model).ainvoke(query)
+        with tracing_context(enabled=False):
+            async with asyncio.timeout(timeout):
+                return await build_chain(retrieve, model).ainvoke(query)
     except TimeoutError:
         return Result("fallback", reason="timeout")
     except Exception:

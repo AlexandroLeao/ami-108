@@ -9,7 +9,8 @@
       "ami-09/terraform-mock-plan": false,
       "ami-10/kind-integration-lab": false,
       "ami-12/embeddings-pgvector-rag": false,
-      "ami-13/langchain-evaluation": false
+      "ami-13/langchain-evaluation": false,
+      "ami-14/langgraph-workflow": false
     }
   },
   "services": {
