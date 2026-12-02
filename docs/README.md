@@ -37,6 +37,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [AMI-06 SQL profiling](architecture/sql-profiling.md) | Disposable query plans, statistics and contention checks |
 | [AMI-07 optional Redis lab](architecture/redis-cache-lab.md) | Synthetic cache measurements and adoption decision |
 | [AMI-08 Linux and IAM](architecture/linux-iam-operations.md) | Read-only checks, offline policy and financial gate |
+| [AMI-09 Terraform mock lab](architecture/terraform-mock-lab.md) | Versioned infrastructure design and plan-only tests |
 | [Observability and performance milestone](architecture/observability-performance-milestone.md) | Consolidated integration, verification and rollback |
 | [API contracts](api/README.md) | Local wire and endpoint contracts |
 | [Narrative engine](narrative-engine.md) | Approved state IDs, transitions and five-chapter behavior |
