@@ -1,0 +1,43 @@
+name: Terraform mock lab
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/terraform/**'
+      - '.github/workflows/terraform-lab.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/terraform/**'
+      - '.github/workflows/terraform-lab.yml'
+permissions:
+  contents: read
+jobs:
+  terraform-mock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Community Edition
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --max-time 90 https://releases.hashicorp.com/terraform/1.14.3/terraform_1.14.3_linux_amd64.zip -o "$RUNNER_TEMP/terraform.zip"
+          echo "178b2a602251bb68b94732aceca2cc1023d87597cb83dba92cab31b6689edb4d  $RUNNER_TEMP/terraform.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/terraform.zip" terraform -d "$RUNNER_TEMP/ami-tf"
+          echo "$RUNNER_TEMP/ami-tf" >> "$GITHUB_PATH"
+      - name: Format and initialize only pinned provider
+        working-directory: infra/terraform
+        run: |
+          terraform version
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          cat .terraform.lock.hcl
+          terraform validate
+      - name: Execute only mock plan tests with no cloud credentials
+        working-directory: infra/terraform
+        run: |
+          mkdir -p "$RUNNER_TEMP/ami-tf-home"
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP/ami-tf-home" AWS_EC2_METADATA_DISABLED=true TF_IN_AUTOMATION=1 terraform test -verbose -no-color
+          test ! -e terraform.tfstate
+          test ! -e terraform.tfstate.backup
