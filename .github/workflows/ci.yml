@@ -125,6 +125,29 @@ jobs:
       - run: uv run --locked mypy app tests
       - run: uv run --locked pytest
 
+  sql-profiling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      profiling:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ami_profile
+          POSTGRES_PASSWORD: ami_profile_lab_only
+          POSTGRES_DB: ami_profile
+        options: >-
+          --health-cmd "pg_isready -U ami_profile -d ami_profile"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Profile disposable PostgreSQL and verify contention
+        env:
+          AMI_PROFILE_CONTAINER: ${{ job.services.profiling.id }}
+        run: python3 scripts/sql-profiling/run.py
   history-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

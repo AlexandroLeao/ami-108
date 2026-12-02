@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "integration/ami-observability-performance": false
+      "integration/ami-observability-performance": false,
+      "ami-06/sql-profiling": false
     }
   },
   "services": {
