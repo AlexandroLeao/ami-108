@@ -36,7 +36,7 @@
 
 - Repository-facing docs, issues, PRs, ADRs, commit messages, identifiers and comments are written in **clear English**; preserve exact PT-BR/EN game text. Use the [documentation standards](docs/documentation-standards.md): concise ownership, links instead of duplicate status paragraphs, dated evidence, and separated historical instructions.
 - Review the targeted files and potential security/privacy impact; record **what was actually run** and known limitations. Do not represent CI, health endpoints, manual samples or prior-VM inference as public-release acceptance.
-- Protect `main`: use scoped branches, reviewable PRs and CI. **Do not merge without explicit owner approval.** Do not modify approved game content to satisfy a documentation or deadline request.
+- Protect `main`: use scoped branches, reviewable PRs and CI. **Do not merge without explicit owner approval.** On December 2, 2026, the owner granted standing approval for roadmap squash merges and their existing automatic Vercel deployments when the exact candidate passes CI and review, preserves the agreed scope and safety boundaries, and introduces no new spending. This does not authorize paid services, real AWS provisioning, hosted migrations, data changes or bypassing repository protection. Do not modify approved game content to satisfy a documentation or deadline request.
 - Issues [#12](https://github.com/AlexandroLeao/ami-108/issues/12), [#13](https://github.com/AlexandroLeao/ami-108/issues/13), [#14](https://github.com/AlexandroLeao/ami-108/issues/14) and [#15](https://github.com/AlexandroLeao/ami-108/issues/15) are closed for their documented scopes. Any formal classification, licensing change or `v1.0.0` tag requires a separate decision.
 
 ## Historical acceptance records
