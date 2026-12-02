@@ -1,0 +1,30 @@
+name: Embeddings and pgvector lab
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'labs/retrieval/**'
+      - '.github/workflows/retrieval-lab.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'labs/retrieval/**'
+      - '.github/workflows/retrieval-lab.yml'
+permissions:
+  contents: read
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.10.0'
+      - run: uv sync --project labs/retrieval --locked
+      - run: bash labs/retrieval/run.sh

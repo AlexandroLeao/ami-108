@@ -1,0 +1,20 @@
+{
+  "documents": [
+    {"id":"lighting","text":"Emergency stairwells use battery-backed lamps. During a blackout, follow illuminated exit markings."},
+    {"id":"battery","text":"A rechargeable battery stores energy for equipment during power outages. Check its charge before maintenance."},
+    {"id":"greenhouse","text":"Greenhouse seedlings need moist soil and indirect light. Ventilate the greenhouse on hot afternoons."},
+    {"id":"water","text":"A drip irrigation line delivers water slowly to plant roots. Clean the emitters to prevent blockages."},
+    {"id":"archive","text":"The archive catalog records where paper manuscripts are shelved. Consult the catalog before requesting a manuscript."},
+    {"id":"transport","text":"The ferry carries passengers across the river. Service stops when wind exceeds the safety limit."},
+    {"id":"sensors","text":"A temperature sensor reports the room temperature. Compare its reading to a calibrated thermometer."},
+    {"id":"network","text":"A wired backup connection keeps network access online if the primary internet connection fails."}
+  ],
+  "queries": [
+    {"id":"evacuation","text":"How do I find the way out when the power fails?","relevant":["lighting"]},
+    {"id":"gardening","text":"How should I care for young plants under glass?","relevant":["greenhouse"]},
+    {"id":"river","text":"How can travelers get to the other side of the river?","relevant":["transport"]},
+    {"id":"books","text":"How do I locate historical documents in storage?","relevant":["archive"]},
+    {"id":"outage","text":"What equipment helps during a power outage?","relevant":["lighting","battery"],"ambiguous":true},
+    {"id":"unanswerable","text":"What are the principal moons of Jupiter?","relevant":[]}
+  ]
+}
