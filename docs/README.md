@@ -39,6 +39,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [AMI-08 Linux and IAM](architecture/linux-iam-operations.md) | Read-only checks, offline policy and financial gate |
 | [AMI-09 Terraform mock lab](architecture/terraform-mock-lab.md) | Versioned infrastructure design and plan-only tests |
 | [AMI-10 kind lab](architecture/kind-integration-lab.md) | Temporary Kubernetes deployments and integration smoke |
+| [AMI-12 semantic retrieval lab](architecture/semantic-retrieval-lab.md) | CPU embeddings, disposable pgvector and retrieval evaluation |
 | [Observability and performance milestone](architecture/observability-performance-milestone.md) | Consolidated integration, verification and rollback |
 | [API contracts](api/README.md) | Local wire and endpoint contracts |
 | [Narrative engine](narrative-engine.md) | Approved state IDs, transitions and five-chapter behavior |
