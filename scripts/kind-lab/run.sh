@@ -15,7 +15,16 @@ cleanup() {
   if [[ -n "$forward" ]]; then kill "$forward" 2>/dev/null || true; wait "$forward" 2>/dev/null || true; fi
   if (( created )); then
     if ! kind delete cluster --name "$name"; then rc=1; fi
-    if kind get clusters | grep -Fxq "$name"; then echo 'FAIL: owned cluster still present'; rc=1; else echo 'PASS: owned cluster removed'; fi
+    local clusters
+    if ! clusters="$(kind get clusters)"; then
+      echo 'FAIL: could not verify cluster removal'
+      rc=1
+    elif grep -Fxq "$name" <<< "$clusters"; then
+      echo 'FAIL: owned cluster still present'
+      rc=1
+    else
+      echo 'PASS: owned cluster removed'
+    fi
   fi
   rm -rf -- "$tmp"
   exit "$rc"
