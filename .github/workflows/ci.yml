@@ -1,7 +1,7 @@
 name: CI
 on:
   pull_request:
-    branches: [main, ami-01/structured-logging, ami-02/opentelemetry, ami-03/prometheus]
+    branches: [main, ami-01/structured-logging, ami-02/opentelemetry, ami-03/prometheus, ami-04/grafana-tempo]
   push:
     branches: [main]
 permissions:
@@ -90,6 +90,10 @@ jobs:
         run: |
           bash -n scripts/run-observability-lab.sh
           node scripts/check-observability-config.mjs
+      - name: Validate offline performance lab guards
+        run: |
+          node scripts/performance/check-config.mjs
+          node --check scripts/performance/run-lab.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ami-108/api exec prisma validate
       - run: pnpm db:generate

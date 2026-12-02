@@ -15,6 +15,7 @@ assert.deepEqual(config.git, {
     'ami-02/opentelemetry': false,
     'ami-03/prometheus': false,
     'ami-04/grafana-tempo': false,
+    'ami-05/k6-performance-testing': false,
   },
 });
 for (const [name, expectedRoot] of [['web', 'apps/web'], ['api', 'apps/api'], ['ai', 'services/ai']]) {

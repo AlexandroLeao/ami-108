@@ -5,7 +5,8 @@
       "ami-01/structured-logging": false,
       "ami-02/opentelemetry": false,
       "ami-03/prometheus": false,
-      "ami-04/grafana-tempo": false
+      "ami-04/grafana-tempo": false,
+      "ami-05/k6-performance-testing": false
     }
   },
   "services": {
