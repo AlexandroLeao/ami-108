@@ -49,6 +49,44 @@ Review the measured results and keep this work laboratory-only unless
 an application-level benefit is shown. No production migration or
 cache integration is authorized by this experiment.
 
+## Measured evidence — December 2, 2026
+
+The [Redis lab job](https://github.com/AlexandroLeao/ami-108/actions/runs/46898767770/job/143522254474)
+at `4ce0b24` passed using Redis 8.6.8 and redis-py 7.4.1. The
+initial workflow at `32bb562` failed to start jobs because the YAML
+plain scalar contained the colon in the pip binary selector. The
+configuration fix did not alter the workload.
+
+The following values are medians of the three trial p50/p95 and
+throughput estimates, not percentiles over pooled samples.
+
+| Bytes | Workers | Direct p50 / p95 (ms) | Redis p50 / p95 (ms) | Direct / Redis reads per second | Samples per mode |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 65,536 | 1 | 0.0493 / 0.0675 | 0.2206 / 0.2672 | 15,746 / 4,215 | 60 |
+| 65,536 | 2 | 0.0697 / 0.1018 | 0.2901 / 0.3540 | 21,983 / 6,469 | 120 |
+| 65,536 | 5 | 0.2439 / 0.5418 | 0.6991 / 1.2965 | 15,652 / 6,128 | 300 |
+| 524,288 | 1 | 0.3247 / 0.3521 | 1.0381 / 1.0798 | 2,945 / 910 | 60 |
+| 524,288 | 2 | 0.3446 / 0.3663 | 1.8454 / 2.3836 | 5,415 / 1,023 | 120 |
+| 524,288 | 5 | 0.3563 / 0.8288 | 5.5531 / 7.4032 | 8,588 / 860 | 300 |
+
+All 36 trial records (1,920 timed reads total) were collected.
+Direct reads had lower p95 and higher throughput in every paired
+condition. Redis reported 3,047,984 bytes of peak used memory and
+three keys. The stopped-server failure probe took 1.215 ms wall time;
+it includes the ping, fallback and disabled-cache read. Authentication,
+authorization-before-cache, version isolation, TTL, invalidation,
+corruption fallback, actual stopped-server fallback and disabled-cache
+checks all passed.
+
+Decision: retain this isolated experiment; do not adopt Redis in the
+game runtime. The test uses synthetic bytes, warmed filesystem reads,
+one runner and component-level measurements. It does not establish
+that Redis is slower for all applications, or directly compare HTTP
+latency with the AMI-05 workload. No actual scene or authoritative
+game record was cached. The prior SQL diagnosis also found no measured
+need to cache those records. No new index, migration, hosted cache,
+runtime dependency or public route is introduced.
+
 ## Rollback
 
 Revert the isolated lab and its CI job. Redis is not required at runtime.
