@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import type { LoggerService } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { metricsEndpoint } from './metrics';
 import { startTelemetry, stopTelemetry } from './telemetry';
 import { logOperational, logRequest } from './request-logging';
 
@@ -16,6 +17,7 @@ const logger: LoggerService = {
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger, abortOnError: false });
   startTelemetry();
+  app.use(metricsEndpoint);
   app.use(logRequest);
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT ?? '3001'), '0.0.0.0');

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 from app.cloudflare_provider import cloudflare_provider
 from app.generation import GenerationRequest, GenerationResult, Provider, generate
 from app.groq_provider import groq_provider
+from app.metrics import observe_http, observe_result, scrape
 from app.ollama_provider import local_provider
 from app.request_logging import trusted_id, write_log
 from app.telemetry import generation_span
@@ -52,6 +53,26 @@ def create_app(
         except Exception:  # noqa: BLE001, S110 - a failed sink must not change the response
             pass
         return response
+
+    @app.middleware("http")
+    async def record_http(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        path = request.url.path
+        if path == "/internal/metrics":
+            return await call_next(request)
+        started = perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            observe_http(path, status, started)
+
+    @app.get("/internal/metrics", include_in_schema=False)
+    def metrics(request: Request) -> Response:
+        return scrape(request)
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
@@ -106,6 +127,7 @@ def create_app(
         except ValidationError:
             return error(request, 400, "INVALID_INPUT")
         result = await generate(parsed, provider)
+        observe_result(result.reason if result.status == "FALLBACK_REQUIRED" else None)
         if result.status == "FALLBACK_REQUIRED":
             request.state.error_code = result.reason
         return result

@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { performance } from 'node:perf_hooks';
+import { observeApiRequest } from './metrics';
 import { finishGameSpan, updateSpanCorrelation, withGameSpan } from './telemetry';
 
 const header = 'x-correlation-id';
@@ -37,6 +38,7 @@ export function logRequest(request: IncomingMessage, response: ServerResponse, n
   return withGameSpan(entry.correlationId, request.url?.startsWith('/game/') ?? false, span => {
     response.once('finish', () => {
       finishGameSpan(span, response.statusCode);
+      observeApiRequest(request.url, response.statusCode, start);
       emit('http.completed', entry, start, response.statusCode);
     });
     response.once('close', () => {

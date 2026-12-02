@@ -2,6 +2,7 @@
 import type { NarrativeState } from '../narrative/engine';
 import { randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
+import { observeAiAttempt } from '../metrics';
 import { traceHeaders, withGenerationSpan } from '../telemetry';
 import { correlationHeaders, logGeneration } from '../request-logging';
 import { INTRO_FALLBACK, local, type Locale, type Localized } from '../narrative/catalog';
@@ -165,9 +166,13 @@ async function requestGeneration(request: GenerationRequest, expected: string | 
   if (!token || !url || !expected) return fallback('UNAVAILABLE');
   const remaining = deadlineAt.getTime() - Date.now();
   if (remaining <= 0) return fallback('TIMEOUT');
+  let target: URL;
+  try { target = new URL('/internal/generate', url); }
+  catch { return fallback('UNAVAILABLE'); }
+  if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) return fallback('UNAVAILABLE');
+  const started = performance.now();
+  let outcome = 'communication';
   try {
-    const target = new URL('/internal/generate', url);
-    if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) return fallback('UNAVAILABLE');
     const response = await fetch(target, {
       method: 'POST', redirect: 'error',
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...correlationHeaders(), ...traceHeaders() },
@@ -175,18 +180,30 @@ async function requestGeneration(request: GenerationRequest, expected: string | 
       signal: AbortSignal.timeout(remaining),
     });
     if (!response.ok) return fallback('UNAVAILABLE');
-    const body: unknown = await response.json();
-    if (!body || typeof body !== 'object' || Array.isArray(body)) return fallback('INVALID_OUTPUT');
-    const value = body as Record<string, unknown>;
-    if (value.requestId !== request.requestId || Object.keys(value).length !== 3) return fallback('INVALID_OUTPUT');
-    if (value.status === 'FALLBACK_REQUIRED' && typeof value.reason === 'string' && reasons.has(value.reason)) return fallback(value.reason);
-    // Independent exact allowlist at the authority boundary; reject even a
-    // service claiming VALIDATED for arbitrary or cross-context text.
-    if (value.status !== 'VALIDATED' || typeof value.text !== 'string' || value.text.length > 500) return fallback('INVALID_OUTPUT');
-    if (value.text === expected) return { generationStatus: 'VALIDATED', generationReason: null };
-    if (!matchVariant(request, value.text)) return fallback('INVALID_OUTPUT');
-    return { generationStatus: 'VALIDATED', generationReason: null, text: value.text };
+    const result = await parseGenerationResponse(request, response, expected);
+    outcome = result.generationReason?.toLowerCase() ?? 'validated';
+    return result;
   } catch {
-    return fallback(Date.now() >= deadlineAt.getTime() ? 'TIMEOUT' : 'UNAVAILABLE');
+    if (Date.now() >= deadlineAt.getTime()) {
+      outcome = 'timeout';
+      return fallback('TIMEOUT');
+    }
+    return fallback('UNAVAILABLE');
+  } finally {
+    observeAiAttempt(outcome, started);
   }
+}
+
+async function parseGenerationResponse(request: GenerationRequest, response: Response, expected: string): Promise<GenerationResult> {
+  const body: unknown = await response.json();
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return fallback('INVALID_OUTPUT');
+  const value = body as Record<string, unknown>;
+  if (value.requestId !== request.requestId || Object.keys(value).length !== 3) return fallback('INVALID_OUTPUT');
+  if (value.status === 'FALLBACK_REQUIRED' && typeof value.reason === 'string' && reasons.has(value.reason)) return fallback(value.reason);
+  // Independent exact allowlist at the authority boundary; reject even a
+  // service claiming VALIDATED for arbitrary or cross-context text.
+  if (value.status !== 'VALIDATED' || typeof value.text !== 'string' || value.text.length > 500) return fallback('INVALID_OUTPUT');
+  if (value.text === expected) return { generationStatus: 'VALIDATED', generationReason: null };
+  if (!matchVariant(request, value.text)) return fallback('INVALID_OUTPUT');
+  return { generationStatus: 'VALIDATED', generationReason: null, text: value.text };
 }

@@ -1,5 +1,6 @@
 // Run against a freshly migrated, disposable loopback database named ami_test.
 import assert from 'node:assert/strict';
+import { checkMetrics } from './check-prometheus-smoke.mjs';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -16,6 +17,9 @@ const apiToken = 'synthetic-api-correlation-token';
 const aiToken = 'synthetic-ai-correlation-token';
 const traceFile = process.env.AMI_TRACE_CAPTURE;
 const tracePort = process.env.AMI_OTLP_PORT;
+const metricsToken = process.env.AMI_METRICS_TOKEN;
+const prometheus = process.env.AMI_PROMETHEUS_URL;
+assert.ok(!prometheus || metricsToken, 'Prometheus check requires a synthetic metrics token');
 assert.ok(!traceFile || tracePort, 'Capture requires a loopback OTLP port');
 const spoofedTrace = '11111111111111111111111111111111';
 const marker = 'synthetic-private-log-marker';
@@ -48,7 +52,7 @@ class Stub:
         return context.approved_text
 
 uvicorn.run(create_app(Stub(), os.environ["AMI_AI_INTERNAL_TOKEN"]),
-            host="127.0.0.1", port=18000, access_log=False)
+            host="127.0.0.1", port=18000, access_log=False, proxy_headers=False)
 `;
 
 async function waitFor(check) {
@@ -124,10 +128,13 @@ async function consult(locale) {
 }
 
 try {
-  const traceEnv = tracePort ? { AMI_OTLP_PORT: tracePort } : {};
-  start('ai', '.venv/bin/python', ['-u', '-c', python], 'services/ai', { ...traceEnv, AMI_AI_INTERNAL_TOKEN: aiToken });
+  const labEnv = {
+    ...(tracePort ? { AMI_OTLP_PORT: tracePort } : {}),
+    ...(metricsToken ? { AMI_METRICS_TOKEN: metricsToken } : {}),
+  };
+  start('ai', '.venv/bin/python', ['-u', '-c', python], 'services/ai', { ...labEnv, AMI_AI_INTERNAL_TOKEN: aiToken });
   start('api', process.execPath, ['dist/main.js'], 'apps/api', {
-    ...traceEnv, DATABASE_URL: db.href, AMI_DEV_PREVIEW: '1', AMI_AI_GENERATION: '1',
+    ...labEnv, DATABASE_URL: db.href, AMI_DEV_PREVIEW: '1', AMI_AI_GENERATION: '1',
     AI_SERVICE_URL: ai, AMI_AI_INTERNAL_TOKEN: aiToken, AMI_API_INTERNAL_TOKEN: apiToken,
   });
   start('web', process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3000'], 'apps/web', {
@@ -168,6 +175,13 @@ try {
     assert.match(row.timestamp, /^\d{4}-\d{2}-\d{2}T/);
     assert.ok(Number.isInteger(row.durationMs) && row.durationMs >= 0);
     console.log(JSON.stringify(row));
+  }
+  const privateValues = [marker, apiToken, aiToken, spoof, ...results.flatMap(result => result.privateValues)];
+  if (metricsToken) {
+    await checkMetrics({ web, api, ai, token: metricsToken, privateValues, prometheus, waitFor });
+  } else {
+    const responses = await Promise.all([api, ai].map(url => fetch(url + '/internal/metrics')));
+    assert.deepEqual(responses.map(response => response.status), [404, 404]);
   }
   if (traceFile) {
     const capture = await waitFor(async () => {
