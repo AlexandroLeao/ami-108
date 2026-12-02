@@ -31,8 +31,7 @@ jobs:
         run: |
           terraform version
           terraform fmt -check -recursive
-          terraform init -backend=false -input=false
-          cat .terraform.lock.hcl
+          terraform init -backend=false -input=false -lockfile=readonly
           terraform validate
       - name: Execute only mock plan tests with no cloud credentials
         working-directory: infra/terraform

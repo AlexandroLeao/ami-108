@@ -17,7 +17,7 @@ and verifies its published SHA-256, initializes the pinned registry
 provider with backend disabled, validates the configuration and runs
 mock tests with a clean environment. The workflow prints only provider
 lock checksums and synthetic mock plans. Provider versions are fixed;
-the generated lockfile must be reviewed and retained before acceptance.
+the registry-generated lockfile is retained and read-only initialization is required.
 The mock test verifies private addressing, closed rules, bounded
 instance type, retention and rejection of disallowed inputs. Actual
 AWS permissions, AMI availability, costs and service readiness are not
@@ -39,3 +39,15 @@ harness. Revert the module and CI workflow to remove the lab.
 References: [Terraform provider mocking](https://developer.hashicorp.com/terraform/language/tests/mocking),
 [CLI release checksums](https://releases.hashicorp.com/terraform/1.14.3/terraform_1.14.3_SHA256SUMS),
 [AWS provider release](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.25.0).
+
+## Measured verification — December 2, 2026
+
+[Terraform CI 46915925544](https://github.com/AlexandroLeao/ami-108/actions/runs/46915925544)
+at `7973ed0` passed formatting, initialization, configuration validation
+and all three mock plan tests. Registry initialization reported the
+provider signed by HashiCorp. The bounded plan reported five additions,
+zero changes and zero destructions; both invalid-input cases were rejected
+as expected. The exact generated lockfile was retained from this run,
+with its authenticated provider archive checksums. No apply, real AWS
+request or persisted root state was performed. Subsequent CI must use
+the retained lockfile and validate the final candidate.
