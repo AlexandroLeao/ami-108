@@ -1,6 +1,16 @@
 # Dependency security audit — AMI-010
 
-## Latest recorded remediation status (historical scans, not a new audit)
+## Open advisory as of December 2, 2026
+
+[GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
+affects `effect@3.21.0`, pinned by `@prisma/config@6.19.3`. The first fixed
+Effect release is 3.22.1. Upstream fixed both configuration and CLI in
+[Prisma 7](https://github.com/prisma/orm/pull/31127); no supported Prisma 6
+fix was identified. This repository has not applied a remediation. Source
+review found no demonstrated path from public player input to the affected
+operation; hosted reachability remains unconfirmed. Follow [issue #119](https://github.com/AlexandroLeao/ami-108/issues/119).
+
+## Historical remediation status
 
 The **initial vulnerability table below is a pre-remediation snapshot**. PR #48 subsequently accepted a narrowly scoped `deepmerge-ts` override with exact CI and compatibility checks; the owner-reported locked JS production and full scans at that checkpoint returned **zero known advisory records**, and prior locked Python scans returned none. This does not replace a fresh vulnerability scan or review of container/OS images, package licenses, production ingress, retention or deployment. See [release-readiness and open gates](release-readiness-matrix.md). Do not report the initial high/critical entries as unresolved current findings, or the later zero-known scan as permanent safety certification.
 

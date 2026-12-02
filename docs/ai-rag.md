@@ -2,9 +2,17 @@
 
 ## Current implementation boundary
 
-The accepted runtime implements **optional** private Ollama generation behind authenticated FastAPI and NestJS reservation/finalization. NestJS owns allowed categories, finite fact/context IDs, deterministic probabilities, energy, checkpoint state and immutable receipts; FastAPI validates authorized context, applies strict output bounds and falls back to approved localized prose on provider failure. BOAR remains authored CORRECT and never calls the model.
+| Scope | Implemented behavior |
+| --- | --- |
+| Published game | NestJS authorizes each consultation and owns probabilities, rules, energy and receipts. Private FastAPI sends bounded requests to Groq to select among approved bilingual responses. Invalid, unavailable or over-budget inference falls back to authored text. BOAR remains authored CORRECT. [Hosted evaluation](groq-inference-evaluation.md) |
+| Frozen private checkout | Earlier Qwen2.5:1.5b acceptance applies to the original VM. The latest owner-verified replacement VM was paused with generation disabled and Ollama absent. [Release readiness](release-readiness-matrix.md) |
+| AMI-12 | Real CPU embeddings and disposable pgvector evaluate retrieval over synthetic documents. [Retrieval lab](architecture/semantic-retrieval-lab.md) |
+| AMI-13 | LangChain evaluates a bounded chain with real retrieval and simulated extractive responses. [Grounded response lab](architecture/grounded-response-lab.md) |
+| AMI-14 | LangGraph evaluates typed state and deterministic fallback with the same simulated generation. [Workflow lab](architecture/bounded-ai-workflow-lab.md) |
 
-The owner previously verified pinned Qwen2.5:1.5b in a separate, internal-only network, including an authenticated bilingual 10/10 evaluation. **The latest replacement VM was safely paused with Ollama absent and `AMI_AI_GENERATION=0`; no player inference is currently active there.** GitHub `main` also contains an OFF-by-default Groq adapter with [provider-only live samples](groq-inference-evaluation.md), not game integration acceptance. See the [release checkpoint](release-readiness-matrix.md). No training pipeline, vector database or free-chat product is approved.
+The three AI laboratories run separately from the game. The deployed runtime
+uses its curated narrative context and does not use vector search, LangChain,
+or LangGraph for dialogue or decisions.
 
 ## Dated implementation history
 

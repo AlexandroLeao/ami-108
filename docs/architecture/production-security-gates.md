@@ -33,6 +33,17 @@ The code and database migration were validated in reviewed CI and the Production
 
 A second Vercel WAF rate-limit rule was not adopted because its configuration returned HTTP 402 on Hobby. Do not infer unlimited rate limiting from a configured rule or enable billing to bypass these limits.
 
+## Observability and current dependency follow-up
+
+Structured request logs use bounded fields and correlation IDs. The
+OpenTelemetry and metrics paths are disabled in the hosted runtime. The
+engineering labs do not process player data. [System design](system-design.md#observability-and-isolated-laboratories)
+
+The open Prisma/Effect advisory and limits of the source review are tracked
+in the [dependency audit](../dependency-security-audit.md). CI and the
+public smoke cover different scopes; neither establishes hosted reachability
+of the affected dependency.
+
 ## Safe change and verification boundary
 
 For any future production configuration change, preserve existing saves and perform read-only environment checks before migration or rollback decisions. Do not run `prisma db push`, reset a populated database, delete session records to clear budgets, expose private service URLs or commit secrets. Use [Vercel deployment history and procedures](../vercel-deployment-preflight.md), [QA evidence](../release-qa.md) and [release readiness](../release-readiness-matrix.md) as separate sources. No infrastructure was changed by this documentation update.
