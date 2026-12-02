@@ -29,17 +29,30 @@ printf 'preflight disk_kib=%s available_memory_kib=%s cpus=%s\n' "$disk" "$mem" 
 (( disk >= 8*1024*1024 && mem >= 3*1024*1024 && cpu >= 2 ))
 ! kind get clusters | grep -Fxq "$name"
 python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",13000)); s.close()'
-docker build --progress=plain -f infra/node.Dockerfile --target api -t ami108-api:kind-lab .
-docker build --progress=plain -f infra/node.Dockerfile --target web -t ami108-web:kind-lab .
-docker build --progress=plain -t ami108-ai:kind-lab services/ai
-docker pull postgres:17.12-alpine
-docker image inspect --format '{{.RepoTags}} {{.Id}} {{.Size}}' ami108-api:kind-lab ami108-web:kind-lab ami108-ai:kind-lab postgres:17.12-alpine
+# Export classic single-platform archives directly. The kind node must not
+# resolve an index with attestation manifests or non-local platform blobs.
+build_archive() {
+  local service="$1"
+  shift
+  docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+    --progress=plain --tag "ami108-$service:kind-lab" \
+    --output "type=docker,dest=$tmp/$service.tar" "$@"
+}
+build_archive api -f infra/node.Dockerfile --target api .
+build_archive web -f infra/node.Dockerfile --target web .
+build_archive ai services/ai
+docker pull --platform linux/amd64 postgres:17.12-alpine
+docker image save --platform linux/amd64 -o "$tmp/db.tar" postgres:17.12-alpine
 created=1
 kind create cluster --name "$name" --kubeconfig "$KUBECONFIG" --config infra/kind/cluster.yaml --image kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0 --wait 120s
 [[ "$(kubectl config current-context)" == "kind-$name" ]]
 server="$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')"
 [[ "$server" =~ ^https://127\.0\.0\.1:[0-9]+$ ]]
-kind load docker-image --name "$name" ami108-api:kind-lab ami108-web:kind-lab ami108-ai:kind-lab postgres:17.12-alpine
+for service in api web ai db; do
+  printf 'Importing %s archive\n' "$service"
+  kind load image-archive --name "$name" "$tmp/$service.tar"
+  rm -- "$tmp/$service.tar"
+done
 kubectl create namespace ami108-lab
 db_password="$(openssl rand -hex 24)"
 api_token="$(openssl rand -hex 24)"

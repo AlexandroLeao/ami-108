@@ -50,7 +50,7 @@ else:
 assert json.loads(k("exec","deployment/web","--","node","-e",
     "fetch('http://api:3001/health/ready').then(async r=>{if(!r.ok)process.exit(1);console.log(await r.text())})"))["status"] == "ready"
 status, created, headers = call("/api/game/session","POST",{"locale":"pt-BR"})
-assert status in (200,201)
+assert status == 201
 cookie = headers["Set-Cookie"].split(";",1)[0]
 assert re.fullmatch(r"ami_session=[A-Za-z0-9_-]{43}", cookie)
 revision = created["revision"]

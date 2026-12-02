@@ -40,3 +40,16 @@ Rollback: revert the optional manifests, scripts and workflow. No
 production database changes or restoration are required.
 
 Reference: [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0).
+
+## Image transfer
+
+The runner exports each application image as a single-platform Linux amd64
+Docker archive and imports it independently with `kind load image-archive`.
+The PostgreSQL archive is saved with the same explicit platform. This avoids
+passing the daemon's multi-platform index and attestations to the kind node
+when referenced blobs are unavailable. Provenance and SBOM attestations are
+disabled only for these disposable application archives. Published builds
+and production Dockerfiles are unaffected.
+
+See [Docker Buildx exporters](https://docs.docker.com/build/exporters/) and
+[the kind image-loading guide](https://kind.sigs.k8s.io/docs/user/quick-start/#loading-an-image-into-your-cluster).
