@@ -56,3 +56,9 @@ The final integrated smoke elapsed 12 seconds on a workspace with two CPU equiva
 ## Rollback
 
 Stop the launcher and unset the metrics and OTLP configuration if enabled for the application. Revert the AMI-04 implementation in its integration branch to remove Grafana/Tempo lab wiring, while preserving the branch-specific Preview guard during review. This requires no database changes. Before future integration, omit branch-only controls after confirming a separate deployment block.
+
+## Technical acceptance
+
+On December 2, 2026, the owner accepted AMI-04 for development and review at `017cfdad7299f674b28cdd3abcf92d03cec25b83`. Grafana provisioned Prometheus and Tempo and returned all 15 queries across 14 panels. Tempo returned genuine distributed traces, including recovery of three spans from a persisted block. Log correlation was manual. Listeners were loopback-only and Grafana was authenticated. CI 46887228174 passed all three jobs and 352 tests. The integrated validation and resource observations were local, and R$ 0 additional cost was identified. [Issue #114](https://github.com/AlexandroLeao/ami-108/issues/114) and [draft PR #115](https://github.com/AlexandroLeao/ami-108/pull/115) hold the acceptance record.
+
+Both latency pairs came from the same integrated evidence capture. The cumulative Prometheus histogram query returned API p95 of 26.875 ms and AI p95 of 4.5 s. The Grafana datasource proxy evaluated the rate-based panel query with a one-minute window and returned 24.588 ms and 4.778 s. Query boundaries and the small sample explain the difference. Neither pair represents hosted latency.
