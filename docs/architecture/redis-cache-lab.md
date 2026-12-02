@@ -87,6 +87,17 @@ game record was cached. The prior SQL diagnosis also found no measured
 need to cache those records. No new index, migration, hosted cache,
 runtime dependency or public route is introduced.
 
+## Consolidated review
+
+PR [#123](https://github.com/AlexandroLeao/ami-108/pull/123) now targets
+`main` and incorporates the accepted AMI-06 draft [#121](https://github.com/AlexandroLeao/ami-108/pull/121).
+The measured SQL and Redis evidence is preserved. Keep the previous
+review open until actual integration. The consolidated candidate restores
+main-only CI triggers, retains both lab jobs and exact-branch Preview
+guards. No production deployment or merge has been authorized for this
+milestone. AMI-08 remains the next stage after integration or an explicit
+review decision.
+
 ## Rollback
 
 Revert the isolated lab and its CI job. Redis is not required at runtime.

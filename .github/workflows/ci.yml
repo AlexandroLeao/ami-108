@@ -1,7 +1,7 @@
 name: CI
 on:
   pull_request:
-    branches: [main, ami-06/sql-profiling]
+    branches: [main]
   push:
     branches: [main]
 permissions:
