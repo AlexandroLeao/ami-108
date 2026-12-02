@@ -1,0 +1,42 @@
+# Temporary Kubernetes integration lab
+
+AMI-10 keeps the existing Compose and hosted architecture unchanged.
+The [kind workflow](../../.github/workflows/kind-lab.yml) uses a single
+temporary cluster on a standard public Actions runner. It builds the
+existing Web, API and AI Dockerfiles without secrets or registry pushes.
+kind 0.33.0 and Kubernetes 1.35.8 are pinned; the node image uses the
+release digest. PostgreSQL 17.12 uses disposable emptyDir storage.
+The runner checks memory, disk and CPU before building.
+
+The [dependency manifests](../../infra/kind/dependencies.json) and
+[application manifests](../../infra/kind/application.json) declare four
+single-replica Deployments and ClusterIP services. ConfigMaps contain
+only local service names and disabled generation; a temporary Secret is
+created at runtime, not committed. API, Web and AI run with non-root
+container security constraints, resource requests/limits and health
+probes; the official PostgreSQL entrypoint manages its own user setup.
+No public load balancer, ingress, NodePort, external database or model
+provider is configured. The Kubernetes API and Web port-forward are
+bound to loopback. The ephemeral database is deliberately not durable
+across database pod loss; only API replacement is tested.
+
+The [runner](../../scripts/kind-lab/run.sh) refuses non-CI execution,
+creates a unique cluster and isolated kubeconfig, verifies local context,
+then applies the manifests only there. The [smoke](../../scripts/kind-lab/smoke.py)
+checks actual Web-to-API-to-DB/AI readiness, one synthetic session and
+locale mutation, idempotent replay, API pod replacement and persistence
+of revision and receipt. Image IDs, resources and service types are
+reported without session tokens or private payloads. The exact owned
+cluster and temporary kubeconfig are removed on exit. No actual player
+records or paid infrastructure are involved.
+
+Run via the PR's path-filtered kind workflow; acceptance requires actual
+cluster creation, image builds, successful probes, smoke and verified
+teardown. Standard CI remains an independent regression gate. Runner
+resource usage is not a capacity claim for production; the lab does
+not replace the accepted deployment and is not an EKS setup.
+
+Rollback: revert the optional manifests, scripts and workflow. No
+production database changes or restoration are required.
+
+Reference: [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0).
