@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from grounded import run_chain
+from workflow import run_workflow
 
 
 def evaluate_chain(retrieve):
@@ -17,7 +18,9 @@ def evaluate_chain(retrieve):
 
         for case in cases:
             result = await run_chain(case["query"], fetch)
-            outcomes.append({"status": result.status, "source": result.source})
+            workflow = await run_workflow(case["query"], fetch)
+            assert workflow.result == result
+            outcomes.append({"status": result.status, "source": result.source, "path": workflow.path})
             assert result.status == case["status"] and result.source == case.get("source", "")
         return {"model": "deterministic_extract", "cases_passed": len(outcomes), "outcomes": outcomes}
 

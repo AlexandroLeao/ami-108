@@ -41,6 +41,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [AMI-10 kind lab](architecture/kind-integration-lab.md) | Temporary Kubernetes deployments and integration smoke |
 | [AMI-12 semantic retrieval lab](architecture/semantic-retrieval-lab.md) | CPU embeddings, disposable pgvector and retrieval evaluation |
 | [AMI-13 LangChain evaluation lab](architecture/grounded-response-lab.md) | Bounded extractive simulation and evidence validation |
+| [AMI-14 LangGraph workflow](architecture/bounded-ai-workflow-lab.md) | Explicit state, bounded transitions and roadmap checkpoint |
 | [Observability and performance milestone](architecture/observability-performance-milestone.md) | Consolidated integration, verification and rollback |
 | [API contracts](api/README.md) | Local wire and endpoint contracts |
 | [Narrative engine](narrative-engine.md) | Approved state IDs, transitions and five-chapter behavior |
