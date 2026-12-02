@@ -47,8 +47,34 @@ for _ in range(40):
     time.sleep(.5)
 else:
     raise RuntimeError("Web port-forward not healthy")
-assert json.loads(k("exec","deployment/web","--","node","-e",
-    "fetch('http://api:3001/health/ready').then(async r=>{if(!r.ok)process.exit(1);console.log(await r.text())})"))["status"] == "ready"
+def wait_internal_readiness():
+    # Pod readiness does not guarantee Service routing has converged.
+    # Retry only this read-only probe, never the state-changing requests.
+    deadline = time.monotonic() + 30
+    attempts = 0
+    while time.monotonic() < deadline:
+        attempts += 1
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            result = subprocess.run(
+                ["kubectl", "-n", "ami108-lab", "exec", "deployment/web", "--",
+                 "node", "-e",
+                 "fetch('http://api:3001/health/ready',{signal:AbortSignal.timeout(3000),redirect:'error'}).then(async r=>{if(!r.ok)process.exit(1);console.log(await r.text())}).catch(()=>process.exit(1))"],
+                text=True, capture_output=True, timeout=min(6, remaining),
+            )
+            if result.returncode == 0 and json.loads(result.stdout) == {
+                "status": "ready", "service": "api", "database": "ok", "ai": "ok"
+            }:
+                print(json.dumps({"internal_readiness": True, "attempts": attempts}), flush=True)
+                return
+        except (subprocess.TimeoutExpired, ValueError):
+            pass
+        time.sleep(min(0.5, max(0, deadline - time.monotonic())))
+    raise RuntimeError("Web-to-API readiness did not converge within 30 seconds")
+
+wait_internal_readiness()
 status, created, headers = call("/api/game/session","POST",{"locale":"pt-BR"})
 assert status == 201
 cookie = headers["Set-Cookie"].split(";",1)[0]
@@ -66,6 +92,7 @@ k("rollout","restart","deployment/api")
 k("rollout","status","deployment/api","--timeout=120s")
 new = json.loads(k("get","pods","-l","app=api","-o","json"))["items"][0]["metadata"]["uid"]
 assert old != new
+wait_internal_readiness()
 _, after, _ = call("/api/game/view")
 assert after["revision"] == expected and after["locale"] == "en"
 _, replay, _ = call("/api/game/locale","PATCH",payload)

@@ -56,3 +56,18 @@ See [Docker Buildx exporters](https://docs.docker.com/build/exporters/) and
 
 The corrected image import must pass fresh Kubernetes and regression
 checks on the final pull request candidate before integration.
+
+## Service readiness convergence
+
+[Run 46949382663](https://github.com/AlexandroLeao/ami-108/actions/runs/46949382663)
+on the earlier candidate `7de05c7` successfully imported the images and
+rolled out four Ready pods. The immediate Web-to-API ClusterIP read failed
+with ECONNREFUSED. The runner verified cluster removal. A plausible cause
+is asynchronous Service routing convergence; it is not established that
+this is the only cause. The revised smoke allows up to 30 seconds for the
+read-only internal readiness probe before the first mutation and after API
+replacement. It requires the complete API/DB/AI readiness response, uses
+bounded timeouts, does not retry mutations, and still fails if readiness
+never converges. This change does not alter the production code or weaken
+the session, replay, persistence or teardown acceptance criteria. Fresh CI
+on the exact revised candidate remains required.
