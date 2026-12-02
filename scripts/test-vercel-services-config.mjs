@@ -10,7 +10,11 @@ const services = config.services;
 assert.deepEqual(Object.keys(services).sort(), ['ai', 'api', 'web']);
 assert.deepEqual(Object.keys(config).sort(), ['$schema', 'git', 'rewrites', 'services']);
 assert.deepEqual(config.git, {
-  deploymentEnabled: { 'ami-01/structured-logging': false, 'ami-02/opentelemetry': false },
+  deploymentEnabled: {
+    'ami-01/structured-logging': false,
+    'ami-02/opentelemetry': false,
+    'ami-03/prometheus': false,
+  },
 });
 for (const [name, expectedRoot] of [['web', 'apps/web'], ['api', 'apps/api'], ['ai', 'services/ai']]) {
   const service = services[name];
@@ -62,4 +66,5 @@ assert.deepEqual(config.rewrites, [
 ]);
 assert.ok(!JSON.stringify(config).includes('AMI_DEV_PREVIEW'));
 assert.ok(!JSON.stringify(config).includes('AMI_GROQ_API_KEY'));
+assert.ok(!JSON.stringify(config).includes('AMI_METRICS_TOKEN'));
 console.log('Vercel Services configuration: only Web is publicly routed; API/AI use private bindings.');

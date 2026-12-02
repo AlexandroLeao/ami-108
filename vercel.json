@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "ami-01/structured-logging": false,
-      "ami-02/opentelemetry": false
+      "ami-02/opentelemetry": false,
+      "ami-03/prometheus": false
     }
   },
   "services": {

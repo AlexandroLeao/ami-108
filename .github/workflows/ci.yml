@@ -1,7 +1,7 @@
 name: CI
 on:
   pull_request:
-    branches: [main, ami-01/structured-logging]
+    branches: [main, ami-01/structured-logging, ami-02/opentelemetry]
   push:
     branches: [main]
 permissions:
