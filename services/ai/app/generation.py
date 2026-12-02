@@ -5,10 +5,13 @@ configuration live here. The NestJS reservation/finalization adapter is later wo
 """
 import asyncio
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.metrics import observe_provider
 
 Locale = Literal["pt-BR", "en"]
 Question = Literal["Q-DOG", "Q-RAT", "Q-BOAR", "INTRO-RANDOM"]
@@ -362,6 +365,15 @@ async def generate(
         return fallback(request, "UNAUTHORIZED_CONTEXT")
     if provider is None:
         return fallback(request, "UNAVAILABLE")
+    started = perf_counter()
+    result = await attempt_generation(request, context, provider)
+    observe_provider(result.reason if isinstance(result, FallbackRequired) else None, started)
+    return result
+
+
+async def attempt_generation(
+    request: GenerationRequest, context: AuthorizedContext, provider: Provider
+) -> GenerationResult:
     try:
         candidate = await asyncio.wait_for(
             provider.generate(context), timeout=request.deadlineMs / 1000

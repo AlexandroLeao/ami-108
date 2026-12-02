@@ -31,6 +31,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [Architecture decisions](architecture/decisions.md) | Accepted technical ADRs |
 | [AMI-01 request logging](architecture/request-logging.md) | Correlation, log fields, local verification and rollback |
 | [AMI-02 distributed tracing](architecture/distributed-tracing.md) | Trace boundaries, OTLP lab and rollback |
+| [AMI-03 Prometheus metrics](architecture/prometheus-metrics.md) | Bounded metrics, isolated scraping, queries and rollback |
 | [API contracts](api/README.md) | Local wire and endpoint contracts |
 | [Narrative engine](narrative-engine.md) | Approved state IDs, transitions and five-chapter behavior |
 | [Encounter engine](encounter-engine.md) | DOG/RAT/BOAR rules, categories, energy and immutable slots |

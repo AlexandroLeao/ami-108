@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 2s
+  scrape_timeout: 1s
+  evaluation_interval: 2s
+
+storage:
+  tsdb:
+    retention:
+      time: 1h
+      size: 64MB
+
+scrape_configs:
+  - job_name: ami-api
+    metrics_path: /internal/metrics
+    authorization:
+      credentials_file: scrape-token
+    follow_redirects: false
+    sample_limit: 1024
+    static_configs:
+      - targets: ['127.0.0.1:3001']
+  - job_name: ami-ai
+    metrics_path: /internal/metrics
+    authorization:
+      credentials_file: scrape-token
+    follow_redirects: false
+    sample_limit: 512
+    static_configs:
+      - targets: ['127.0.0.1:18000']

@@ -228,3 +228,34 @@ def test_correlation_authentication_and_failed_sink(
         assert response.headers["X-Correlation-ID"] == identifier
         assert response.json()["status"] == "VALIDATED"
         assert "private diagnostic" not in capsys.readouterr().out
+
+
+def test_private_metrics_distinguish_invalid_provider_output_from_local_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    token = "synthetic-metrics-credential-012345"
+    headers = {"Authorization": "Bearer " + token}
+    metric_path = "/internal/metrics"
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("AMI_METRICS_TOKEN", raising=False)
+    app = create_app(FakeProvider(output="private-invalid-output-marker"), TOKEN)
+    with TestClient(app, client=("127.0.0.1", 50100)) as local:
+        assert local.get(metric_path, headers=headers).status_code == 404
+        monkeypatch.setenv("AMI_METRICS_TOKEN", token)
+        assert local.get(metric_path).status_code == 404
+        with TestClient(app, client=("192.0.2.1", 50100)) as remote:
+            assert remote.get(metric_path, headers=headers).status_code == 404
+        assert local.post("/internal/generate", json=payload(), headers=HEADERS).json()[
+            "reason"
+        ] == "INVALID_OUTPUT"
+        assert local.post(
+            "/internal/generate", json=payload(factIds=[]), headers=HEADERS,
+        ).json()["reason"] == "UNAUTHORIZED_CONTEXT"
+        metrics = local.get(metric_path, headers=headers).text
+        assert 'ami_ai_provider_attempts_total{outcome="invalid_output"} 1.0' in metrics
+        assert 'ami_ai_generation_results_total{outcome="unauthorized_context"} 1.0' in metrics
+        assert 'ami_ai_provider_attempts_total{outcome="unauthorized_context"}' not in metrics
+        assert "private-invalid-output-marker" not in metrics
+        assert token not in metrics
+        monkeypatch.setenv("VERCEL", "1")
+        assert local.get(metric_path, headers=headers).status_code == 404
