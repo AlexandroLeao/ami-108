@@ -68,3 +68,19 @@ node scripts/performance/run-lab.mjs
 ```
 
 Use an absolute private `AMI_PERF_OUTPUT` directory if the system temporary directory is unsuitable. A successful run creates a `run.json` and per-profile `summary.json` and `verification.json`. Internal diagnostic logs stay in the private run directory. The launcher stops owned child processes and its ephemeral container on exit. Keep the bundle and sanitized checkpoint, then discard only generated working data. To roll back, revert the AMI-05 implementation on its integration branch and retain the branch Preview guard during review. Application and database schema require no rollback.
+
+## Technical acceptance
+
+On December 2, 2026, the owner accepted AMI-05 for development and review at
+`70c95c73ad6d81e3b40efec74663e81168564882`. All ten local profiles met their
+thresholds across 52 iterations and 678 requests, with 514 consistent receipts
+and zero unexpected HTTP failures. The local lab used synthetic data, a
+disposable PostgreSQL instance and a simulated AI provider. Preliminary and
+final aggregate measurements remain in the AMI-05 review checkpoint.
+[CI 46890570959](https://github.com/AlexandroLeao/ami-108/actions/runs/46890570959)
+passed all three jobs and checked the lab configuration offline. It did not
+generate load. The results establish neither production capacity nor a SQL
+bottleneck. No additional cost was identified. See
+[issue #116](https://github.com/AlexandroLeao/ami-108/issues/116),
+[draft PR #117](https://github.com/AlexandroLeao/ami-108/pull/117) and the
+[milestone checkpoint](observability-performance-milestone.md).
