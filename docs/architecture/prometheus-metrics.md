@@ -70,3 +70,7 @@ The two synthetic consultations yielded two actual provider attempts, one valida
 The smoke queries the live Prometheus HTTP API for request volume, HTTP error fraction, p50 and p95, fallback and timeout counts, target health and scrape sample counts. The expressions live in `scripts/check-prometheus-smoke.mjs`. Count ratios are cumulative process observations. For steady traffic, use the same aggregation on `rate(metric[5m])`; confirm sufficient samples and account for counter resets. Histograms provide bucket estimates. Low sample counts are unsuitable for a production capacity claim.
 
 Unset `AMI_METRICS_TOKEN` on both backends and stop the lab Prometheus process. Revert the implementation on its integration branch to remove the exported metrics. Preserve the review branch's separate Preview safeguard. No database rollback is needed.
+
+## Technical acceptance
+
+On December 2, 2026, the owner accepted AMI-03 for development and review at `69312169300c10c1f162d6da33f179c62a6b210a`. The accepted scope includes bounded metrics, private authenticated scrapes, real PromQL and idempotent replay counters. The 352 local tests and local observability smoke are separate from [CI 46883792196](https://github.com/AlexandroLeao/ami-108/actions/runs/46883792196), where all three standard jobs passed. Hosted validation was outside the acceptance and no additional cost was identified. [Issue #112](https://github.com/AlexandroLeao/ami-108/issues/112) and [draft PR #113](https://github.com/AlexandroLeao/ami-108/pull/113) retain the approval.
