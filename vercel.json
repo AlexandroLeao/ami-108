@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "integration/ami-observability-performance": false,
-      "ami-06/sql-profiling": false
+      "ami-06/sql-profiling": false,
+      "ami-07/redis-cache-lab": false
     }
   },
   "services": {

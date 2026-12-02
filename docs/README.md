@@ -35,6 +35,7 @@ The five-chapter campaign is publicly playable, and its source repository is pub
 | [AMI-04 Grafana and Tempo lab](architecture/grafana-tempo.md) | Provisioned dashboards, integrated traces and rollback |
 | [AMI-05 isolated performance lab](architecture/performance-testing.md) | Bounded k6 workload, persistence checks and measured baseline |
 | [AMI-06 SQL profiling](architecture/sql-profiling.md) | Disposable query plans, statistics and contention checks |
+| [AMI-07 optional Redis lab](architecture/redis-cache-lab.md) | Synthetic cache measurements and adoption decision |
 | [Observability and performance milestone](architecture/observability-performance-milestone.md) | Consolidated integration, verification and rollback |
 | [API contracts](api/README.md) | Local wire and endpoint contracts |
 | [Narrative engine](narrative-engine.md) | Approved state IDs, transitions and five-chapter behavior |

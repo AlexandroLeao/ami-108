@@ -1,7 +1,7 @@
 name: CI
 on:
   pull_request:
-    branches: [main]
+    branches: [main, ami-06/sql-profiling]
   push:
     branches: [main]
 permissions:
@@ -148,6 +148,22 @@ jobs:
         env:
           AMI_PROFILE_CONTAINER: ${{ job.services.profiling.id }}
         run: python3 scripts/sql-profiling/run.py
+  redis-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned lab-only client
+        run: python -m pip install --no-deps --only-binary=:all: --require-hashes -r scripts/redis-lab/requirements.txt
+      - name: Pull pinned Redis image
+        run: docker pull redis:8.6.8-alpine
+      - name: Compare direct reads and optional Redis cache
+        run: python scripts/redis-lab/run.py
   history-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
